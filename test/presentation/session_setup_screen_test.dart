@@ -23,6 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_monotonic_clock.dart';
+import '../support/recording_answer_feedback.dart';
 
 /// Session Setup on a seeded in-memory database (US2 title, US3). Seeded
 /// levels: Margins & Breakeven L3; all eight categories average 3.5 → L4.
@@ -74,6 +75,7 @@ void main() {
           clockProvider.overrideWithValue(() => now),
           randomProvider.overrideWithValue(Random(42)),
           monotonicClockProvider.overrideWithValue(FakeMonotonicClock().now),
+          answerFeedbackProvider.overrideWithValue(RecordingAnswerFeedback()),
         ],
         child: const BacksolveApp(),
       ),

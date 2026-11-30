@@ -137,9 +137,11 @@ class AnswerRow extends StatelessWidget {
           ),
         ),
         child: Padding(
+          // `xs` above the underline puts the value's baseline 19 px over it
+          // at 1.2 px/dp, as in question_fixed.png.
           padding: const EdgeInsets.only(
             left: AppSpacing.xxs,
-            bottom: AppSizes.answerUnderline + AppSpacing.xxs,
+            bottom: AppSizes.answerUnderline + AppSpacing.xs,
           ),
           child: Align(
             alignment: Alignment.bottomCenter,

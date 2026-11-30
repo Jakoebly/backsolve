@@ -5,6 +5,7 @@ import 'package:backsolve/presentation/navigation/app_router.dart';
 import 'package:backsolve/presentation/navigation/app_routes.dart';
 import 'package:backsolve/presentation/navigation/session_route_params.dart';
 import 'package:backsolve/presentation/providers/database_providers.dart';
+import 'package:backsolve/presentation/providers/session_runtime_providers.dart';
 import 'package:backsolve/presentation/screens/session/question_screen.dart';
 import 'package:backsolve/presentation/screens/session/session_end_screen.dart';
 import 'package:backsolve/presentation/screens/session_setup/unknown_preset_screen.dart';
@@ -14,6 +15,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import '../support/recording_answer_feedback.dart';
 
 /// Every [GoRoute] in the table, including those nested in shell branches.
 List<GoRoute> collectGoRoutes(Iterable<RouteBase> routes) => [
@@ -166,6 +169,7 @@ void main() {
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
             clockProvider.overrideWithValue(() => now),
+            answerFeedbackProvider.overrideWithValue(RecordingAnswerFeedback()),
           ],
           child: const BacksolveApp(),
         ),

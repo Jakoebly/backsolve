@@ -33,6 +33,16 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A ButtonStyle text style replaces the inherited one rather than
+    // merging with it, so the label would lose the theme's font family that
+    // every other text inherits. Give it the family Material buttons use
+    // (Roboto on Android, the system font on iOS): the same font on a
+    // device, and the loaded Roboto in real-font goldens.
+    final themed = Theme.of(context).textTheme.labelLarge;
+    final textStyle = AppTextStyles.button.copyWith(
+      fontFamily: themed?.fontFamily,
+      fontFamilyFallback: themed?.fontFamilyFallback,
+    );
     return SizedBox(
       width: double.infinity,
       height: height,
@@ -42,7 +52,7 @@ class PrimaryButton extends StatelessWidget {
             FilledButton.styleFrom(
               foregroundColor: AppColors.onPrimary,
               disabledForegroundColor: AppColors.onPrimary,
-              textStyle: AppTextStyles.button,
+              textStyle: textStyle,
               shape: const RoundedRectangleBorder(
                 borderRadius: AppRadius.mdAll,
               ),
