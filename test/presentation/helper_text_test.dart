@@ -3,8 +3,9 @@ import 'dart:io';
 import 'package:backsolve/presentation/theme/app_theme.dart';
 import 'package:backsolve_domain/backsolve_domain.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/real_fonts.dart';
 
 /// The Difficulty helper must render on exactly **one line** whichever
 /// difficulty is selected, so nothing below it moves as the user switches
@@ -15,36 +16,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// It measures with the real Roboto, the font Android actually uses: the
 /// font `flutter test` falls back to is far wider than Roboto (it wraps
 /// text the device keeps on one line), so a widget test would report
-/// line counts no device ever sees.
+/// line counts no device ever sees. `loadRealFonts` finds Roboto in the
+/// Flutter SDK cache.
 void main() {
-  /// Roboto ships inside the Flutter SDK cache that holds the binary
-  /// running this test (…/bin/cache/artifacts/material_fonts). The binary
-  /// sits at a different depth per platform, so walk up looking for it.
-  File? robotoFile() {
-    var dir = File(Platform.resolvedExecutable).parent;
-    for (var level = 0; level < 8; level++) {
-      for (final candidate in [
-        File('${dir.path}/artifacts/material_fonts/roboto-regular.ttf'),
-        File('${dir.path}/material_fonts/roboto-regular.ttf'),
-      ]) {
-        if (candidate.existsSync()) return candidate;
-      }
-      final parent = dir.parent;
-      if (parent.path == dir.path) break;
-      dir = parent;
-    }
-    return null;
-  }
-
   late bool fontLoaded;
 
   setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final font = robotoFile();
-    fontLoaded = font != null;
-    if (font == null) return;
-    final bytes = ByteData.view(font.readAsBytesSync().buffer);
-    await (FontLoader('Roboto')..addFont(Future.value(bytes))).load();
+    fontLoaded = await loadRealFonts();
   });
 
   /// The number of lines [text] needs in [width] dp of the helper style.
@@ -65,7 +43,9 @@ void main() {
   for (final screen in [345.0, 360.0, 411.0]) {
     test('both Difficulty helper lines fit one line at $screen dp', () {
       if (!fontLoaded) {
-        markTestSkipped('Roboto not found next to ${Platform.resolvedExecutable}');
+        markTestSkipped(
+          'Roboto not found next to ${Platform.resolvedExecutable}',
+        );
         return;
       }
       final width = screen - 2 * AppSpacing.lg;
