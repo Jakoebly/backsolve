@@ -1,5 +1,7 @@
 /// How a session runs. Duration and question count are fixed in this version
-/// (FR-021); display strings live in the presentation layer.
+/// (FR-021): [durationSeconds] and [questionCount] drive `SessionEngine`
+/// (the timed clock and the end of a fixed set). Display strings live in
+/// the `format/` helpers.
 enum SessionType {
   timed,
   fixedSet,

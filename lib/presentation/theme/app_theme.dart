@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 /// THE single theme file (Constitution IV). Every value was sampled from
 /// `docs/mockups_screens/*.png` — a 360 × 800 dp frame rendered at 1.2× —
-/// and is documented in `specs/001-home-practice-setup/contracts/theme-tokens.md`.
+/// and is documented in `specs/001-home-practice-setup/contracts/theme-tokens.md`
+/// and, for the question screen,
+/// `specs/003-question-answering/contracts/theme-tokens.md`.
 /// Screens and widgets reference these tokens only; none of them may spell
 /// out a `Color(0x…)`, a numeric `fontSize`, or a literal `EdgeInsets`.
 
@@ -75,9 +77,62 @@ abstract final class AppColors {
   /// 1–2 dp halo around the chart's speed dots.
   static const Color speedDotRing = Color(0xFFFFFFFF);
 
-  /// [primary] at 40 % opacity — derived, the mockups show no disabled
-  /// state; used only by the disabled Start button (FR-020).
-  static const Color primaryDisabled = Color(0x66007B82);
+  /// The disabled fill of every `PrimaryButton` (Submit, Start), sampled
+  /// opaque from Submit in `question_empty.png`. Feature 001 had no disabled
+  /// mockup and derived it; feature 003's mockups define it.
+  static const Color primaryDisabled = Color(0xFF98B8B8);
+
+  /// The pressed fill of every `PrimaryButton`: Submit in
+  /// `question_submit_pressed.png`.
+  static const Color primaryPressed = Color(0xFF00565C);
+
+  /// "LEVEL 4" on the question card (`question_fixed.png`).
+  static const Color levelLabel = Color(0xFF005C62);
+
+  /// The empty part of the progress bar, the empty strip slices and the gaps
+  /// between them (`question_fixed.png`, `question_open.png`).
+  static const Color progressTrack = Color(0xFFE8EAEF);
+
+  /// Incorrect feedback: the underline, the struck "25.0" and the
+  /// "✕ Incorrect" pill in `question_incorrect.png`.
+  static const Color incorrect = Color(0xFFA83634);
+
+  /// The final-seconds clock and bar ("0:08" in
+  /// `question_final_seconds.png`) and the wrong-answer slice in
+  /// `question_open.png`.
+  static const Color alert = Color(0xFFB63132);
+
+  /// The "Estimation" / "Exact" pill fill (`question_fixed.png`,
+  /// `question_exact.png`).
+  static const Color modePill = Color(0xFFDBDEE5);
+
+  /// The mode-pill text and the "End session" label
+  /// (`question_end_session.png`).
+  static const Color modePillText = Color(0xFF3A4048);
+
+  /// "Type your answer here" in `question_empty.png`.
+  static const Color placeholder = Color(0xFF9AA3B0);
+
+  /// "Leaving now discards this session's progress." in
+  /// `question_end_session.png`.
+  static const Color textMuted = Color(0xFF5B6270);
+
+  /// The end-session sheet's grab handle (`question_end_session.png`).
+  static const Color sheetHandle = Color(0xFFD7DBE2);
+
+  /// The end-session sheet's modal barrier: [ink] at 47 % (0x78), solved from
+  /// #F7F8FA → #8C8D90 and #FFFFFF → #909193 under the sheet in
+  /// `question_end_session.png`.
+  static const Color scrim = Color(0x7814171C);
+}
+
+/// Opacities (feature 003 theme-tokens.md §2).
+abstract final class AppOpacity {
+  /// The dimmed keypad during feedback: the keys (#FAFAFC) and digits
+  /// (#A8A9AD) of `question_correct.png` both solve to α ≈ 0.35 of the
+  /// active keypad over [AppColors.background]. Also greys out the "soon"
+  /// cards of the custom picker (FR-005).
+  static const double disabled = 0.35;
 }
 
 /// Spacing scale in dp (theme-tokens.md §2).
@@ -193,6 +248,63 @@ abstract final class AppSizes {
   /// phones the remaining height widens the gaps between Home's blocks
   /// instead.
   static const double chartPlotMaxHeight = chartPlotHeight;
+
+  // Question screen (feature 003 theme-tokens.md §3), measured at 1.2 px/dp
+  // in docs/mockups_screens/question_*.png.
+
+  /// The progress track, its bar and the strip slices (9 px → 7.5 dp in
+  /// `question_fixed.png`); fully rounded ends.
+  static const double progressTrackHeight = 8;
+
+  /// The gap between the ten strip slices (3–4 px → 2.9 dp in
+  /// `question_open.png`).
+  static const double stripGap = 3;
+
+  /// The answer row's underline (2 px → 1.7 dp).
+  static const double answerUnderline = 2;
+
+  /// The static caret's width (3–4 px → 2.5–3.3 dp); it does not blink.
+  static const double caretWidth = 3;
+
+  /// The caret beside a typed answer (34 px → 28.3 dp in
+  /// `question_fixed.png`).
+  static const double caretHeight = 28;
+
+  /// The caret before the placeholder (29 px → 24.2 dp in
+  /// `question_empty.png`).
+  static const double caretHeightPlaceholder = 24;
+
+  /// The "Exact" / "Estimation" pill (27 px → 22.5 dp).
+  static const double modePillHeight = 22;
+
+  /// The "✓ Correct" / "✕ Incorrect" pill (32 px → 26.7 dp in
+  /// `question_correct.png`).
+  static const double resultPillHeight = 26;
+
+  /// The check and close glyphs inside the result pill.
+  static const double iconPill = 14;
+
+  /// The keypad's backspace glyph (29 px → 24.2 dp).
+  static const double iconKeypad = 24;
+
+  /// The FR-012 floor of a keypad key; keys flex above it (the mockup key
+  /// measures 78 px → 65 dp).
+  static const double keypadKeyMinHeight = 44;
+
+  /// The answer row, question card → underline (89 px → 74 dp); fixed, so
+  /// the screen never jumps between states.
+  static const double answerRowHeight = 74;
+
+  /// The end-session sheet's grab handle, 38 × 5 px → 31.7 × 4.2 dp in
+  /// `question_end_session.png`.
+  static const double sheetHandleWidth = 32;
+
+  /// See [sheetHandleWidth].
+  static const double sheetHandleHeight = 4;
+
+  /// "Keep practicing" and "End session" (59 px → 49.2 dp in
+  /// `question_end_session.png`).
+  static const double sheetButtonHeight = 48;
 }
 
 /// Corner radii in dp (theme-tokens.md §4) plus ready-made [BorderRadius]es.
@@ -213,6 +325,9 @@ abstract final class AppRadius {
   /// Difficulty and Answers tracks.
   static const double track = 12;
 
+  /// Keypad keys (12–13 px → 10 dp in `question_fixed.png`).
+  static const double key = 10;
+
   /// Play circles, radio, speed dot.
   static const double full = 999;
 
@@ -221,6 +336,7 @@ abstract final class AppRadius {
   static const BorderRadius smAll = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius xsAll = BorderRadius.all(Radius.circular(xs));
   static const BorderRadius trackAll = BorderRadius.all(Radius.circular(track));
+  static const BorderRadius keyAll = BorderRadius.all(Radius.circular(key));
   static const BorderRadius fullAll = BorderRadius.all(Radius.circular(full));
 
   /// Modal sheet: rounded top corners only.
@@ -401,6 +517,131 @@ abstract final class AppTextStyles {
     fontWeight: FontWeight.w400,
     height: 1.2,
     color: AppColors.onPrimarySubtle,
+  );
+
+  // Question screen (feature 003 theme-tokens.md §6). Sizes were derived
+  // from cap or digit heights (≈ 0.71 em for Roboto) in
+  // docs/mockups_screens/question_*.png and calibrated against [pageTitle].
+
+  /// The session type after the title: "(Fixed)" in `question_fixed.png`.
+  static const TextStyle pageTitleSuffix = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w500,
+    height: 1.0,
+    color: AppColors.textSecondary,
+  );
+
+  /// Progress card labels: "of 20", "13 left", "6 answered", "6 correct".
+  static const TextStyle progressLabel = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 1.0,
+    color: AppColors.textSecondary,
+  );
+
+  /// The bold "7" of "7 of 20" and "Question 7" (`question_fixed.png`,
+  /// `question_open.png`).
+  static const TextStyle progressLabelStrong = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    height: 1.0,
+    color: AppColors.ink,
+  );
+
+  /// The timed clock "0:41" (`question_timed.png`) with even-width digits
+  /// (FR-021); recolour with [AppColors.alert] in the final seconds.
+  static const TextStyle clock = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 1.0,
+    color: AppColors.primary,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// "LEVEL 4" on the question card (`question_fixed.png`).
+  static const TextStyle levelLabel = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    height: 1.0,
+    letterSpacing: 1.5,
+    color: AppColors.levelLabel,
+  );
+
+  /// The question (line pitch 41.5 px → 34.6 dp ≈ 26 × 1.33 in
+  /// `question_fixed.png`).
+  static const TextStyle questionText = TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    color: AppColors.ink,
+  );
+
+  /// The typed and the correct answer, "33.3" in `question_fixed.png`
+  /// (recolour with [AppColors.incorrect] when struck through).
+  static const TextStyle answerValue = TextStyle(
+    fontSize: 38,
+    fontWeight: FontWeight.w800,
+    height: 1.0,
+    color: AppColors.ink,
+  );
+
+  /// The unit suffix "%" after the answer (`question_fixed.png`).
+  static const TextStyle answerUnit = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w400,
+    height: 1.0,
+    color: AppColors.textSecondary,
+  );
+
+  /// "Type your answer here" (`question_empty.png`).
+  static const TextStyle answerPlaceholder = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w400,
+    height: 1.0,
+    color: AppColors.placeholder,
+  );
+
+  /// "Estimation" / "Exact" in the mode pill (`question_fixed.png`).
+  static const TextStyle modePill = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    height: 1.0,
+    color: AppColors.modePillText,
+  );
+
+  /// "Correct" / "Incorrect" in the result pill (`question_correct.png`,
+  /// `question_incorrect.png`).
+  static const TextStyle resultPill = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    height: 1.0,
+    color: AppColors.onPrimary,
+  );
+
+  /// Keypad keys 0–9 and "." (`question_fixed.png`).
+  static const TextStyle keypadDigit = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w500,
+    height: 1.0,
+    color: AppColors.ink,
+  );
+
+  /// "Leaving now discards this session's progress."
+  /// (`question_end_session.png`).
+  static const TextStyle sheetBody = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: 1.2,
+    color: AppColors.textMuted,
+  );
+
+  /// "End session" on the white outlined sheet button
+  /// (`question_end_session.png`).
+  static const TextStyle buttonSecondary = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.0,
+    color: AppColors.modePillText,
   );
 }
 

@@ -6,8 +6,8 @@ sealed class DifficultySetting {
   const DifficultySetting();
 }
 
-/// Adaptive difficulty starting at [startLevel]; the transition policy itself
-/// is deferred to the question-answering feature (research.md R-03).
+/// Adaptive difficulty starting at [startLevel]; how the level then moves is
+/// `AdaptiveLevelRule` (`difficulty/level_rule.dart`).
 final class AdaptiveDifficultySetting extends DifficultySetting {
   const AdaptiveDifficultySetting(this.startLevel);
 

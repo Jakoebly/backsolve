@@ -126,21 +126,29 @@ class SessionSetupController extends Notifier<SessionSetupState> {
 
   /// Start is enabled only with at least one category and no start in
   /// flight (FR-020).
-  bool get canStart => state.selectedCategoryIds.isNotEmpty && !state.isStarting;
+  bool get canStart =>
+      state.selectedCategoryIds.isNotEmpty && !state.isStarting;
 
-  /// Persists an unfinished session with the current selections and the
-  /// preset's kind (FR-025) and returns it as stored.
+  /// The session the current selections describe, with the preset's kind
+  /// (FR-025): what [start] persists and the question screen runs.
+  ///
+  /// Throws an [AssertionError] (in debug) while no category is selected;
+  /// check [canStart] first.
+  SessionConfig get config => SessionConfig(
+    type: state.type,
+    difficulty: difficultySetting,
+    answerMode: state.answerMode,
+    categoryIds: state.selectedCategoryIds,
+    presetKind: key.kind,
+  );
+
+  /// Persists an unfinished session with [config] and returns it as
+  /// stored.
   Future<Session> start() async {
     if (!canStart) {
       throw StateError('Session Setup cannot start a session right now');
     }
-    final config = SessionConfig(
-      type: state.type,
-      difficulty: difficultySetting,
-      answerMode: state.answerMode,
-      categoryIds: state.selectedCategoryIds,
-      presetKind: key.kind,
-    );
+    final config = this.config;
     state = state.copyWith(isStarting: true);
     try {
       return await ref
