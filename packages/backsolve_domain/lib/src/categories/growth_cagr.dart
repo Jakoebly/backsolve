@@ -1,4 +1,14 @@
 import '../models/category_definition.dart';
+import '../templates/growth_cagr/l1_growth_rate_round.dart';
+import '../templates/growth_cagr/l1_next_year_size.dart';
+import '../templates/growth_cagr/l2_rule_of_72.dart';
+import '../templates/growth_cagr/l2_two_year_value.dart';
+import '../templates/growth_cagr/l3_growth_needed.dart';
+import '../templates/growth_cagr/l3_two_year_total.dart';
+import '../templates/growth_cagr/l4_growth_rate_decimal.dart';
+import '../templates/growth_cagr/l4_cagr_exact.dart';
+import '../templates/growth_cagr/l5_cagr_three_years.dart';
+import '../templates/growth_cagr/l5_implied_start.dart';
 
 /// Growth & CAGR (FR-017 position 5).
 const growthCagrCategory = CategoryDefinition(
@@ -8,15 +18,15 @@ const growthCagrCategory = CategoryDefinition(
   // One entry per template file in src/templates/growth_cagr/, in the row
   // order of docs/question_templates.md (Constitution III).
   templates: [
-    // L1 growth_cagr.growth_rate_round
-    // L1 growth_cagr.next_year_size
-    // L2 growth_cagr.rule_of_72
-    // L2 growth_cagr.two_year_value
-    // L3 growth_cagr.growth_needed
-    // L3 growth_cagr.two_year_total
-    // L4 growth_cagr.growth_rate_decimal
-    // L4 growth_cagr.cagr_exact
-    // L5 growth_cagr.cagr_three_years
-    // L5 growth_cagr.implied_start
+    growthRateRoundTemplate,
+    nextYearSizeTemplate,
+    ruleOf72Template,
+    twoYearValueTemplate,
+    growthNeededTemplate,
+    twoYearTotalTemplate,
+    growthRateDecimalTemplate,
+    cagrExactTemplate,
+    cagrThreeYearsTemplate,
+    impliedStartTemplate,
   ],
 );

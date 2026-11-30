@@ -74,20 +74,64 @@ const snapshots = <String, ({String text, String answer, String? unit})>{
 
   // ── Growth & CAGR ──
   // L1
-  // growth_cagr.growth_rate_round (T021)
-  // growth_cagr.next_year_size (T022)
+  'growth_cagr.growth_rate_round': (
+    text: r'Revenue grew from $60M to $75M. What is the growth rate?',
+    answer: '25',
+    unit: '%',
+  ),
+  'growth_cagr.next_year_size': (
+    text: r'A market worth $500M grows 50% this year. How big is it next year?',
+    answer: '750',
+    unit: r'$M',
+  ),
   // L2
-  // growth_cagr.rule_of_72 (T023)
-  // growth_cagr.two_year_value (T024)
+  'growth_cagr.rule_of_72': (
+    text:
+        r'Using the rule of 72, how many years does it take to double at 6% a year?',
+    answer: '12',
+    unit: 'years',
+  ),
+  'growth_cagr.two_year_value': (
+    text:
+        r'Sales of $70M grow 50% a year for two years. What are sales after two years?',
+    answer: '157.5',
+    unit: r'$M',
+  ),
   // L3
-  // growth_cagr.growth_needed (T025)
-  // growth_cagr.two_year_total (T026)
+  'growth_cagr.growth_needed': (
+    text: r'Revenue is $24M. What growth rate takes it to $28M next year?',
+    answer: '16.7',
+    unit: '%',
+  ),
+  'growth_cagr.two_year_total': (
+    text: r'Sales grow 19% a year for two years. What is the total growth?',
+    answer: '41.6',
+    unit: '%',
+  ),
   // L4
-  // growth_cagr.growth_rate_decimal (T027)
-  // growth_cagr.cagr_exact (T028)
+  'growth_cagr.growth_rate_decimal': (
+    text: r'Revenue grew from $3.4M to $4.4M. What is the growth rate?',
+    answer: '29.4',
+    unit: '%',
+  ),
+  'growth_cagr.cagr_exact': (
+    text: r'Revenue grew from $100M to $256M over 2 years. What is the CAGR?',
+    answer: '60',
+    unit: '%',
+  ),
   // L5
-  // growth_cagr.cagr_three_years (T029)
-  // growth_cagr.implied_start (T030)
+  'growth_cagr.cagr_three_years': (
+    text:
+        r'Revenue grew from $1,000M to $1,816M over 3 years. What is the CAGR?',
+    answer: '22.0',
+    unit: '%',
+  ),
+  'growth_cagr.implied_start': (
+    text:
+        r'After two years of 50% annual growth, revenue is $427.5M. What was it two years ago?',
+    answer: '190',
+    unit: r'$M',
+  ),
 
   // ── Margins & Breakeven ──
   // L1
