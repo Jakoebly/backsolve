@@ -135,20 +135,66 @@ const snapshots = <String, ({String text, String answer, String? unit})>{
 
   // ── Margins & Breakeven ──
   // L1
-  // margins_breakeven.profit_from_margin (T031)
-  // margins_breakeven.margin_easy (T032)
+  'margins_breakeven.profit_from_margin': (
+    text: r'Revenue is $760M at a 50% profit margin. What is the profit?',
+    answer: '380',
+    unit: r'$M',
+  ),
+  'margins_breakeven.margin_easy': (
+    text: r'Revenue is $100M and profit is $25M. What is the profit margin?',
+    answer: '25',
+    unit: '%',
+  ),
   // L2
-  // margins_breakeven.gross_margin (T033)
-  // margins_breakeven.breakeven_units_easy (T034)
+  'margins_breakeven.gross_margin': (
+    text:
+        r'A product sells for $20 and costs $14 to make. What is the gross margin?',
+    answer: '30',
+    unit: '%',
+  ),
+  'margins_breakeven.breakeven_units_easy': (
+    text:
+        r'Fixed costs are $50K and each unit contributes $20. How many units to break even?',
+    answer: '2,500',
+    unit: 'units',
+  ),
   // L3
-  // margins_breakeven.margin_from_costs (T035)
-  // margins_breakeven.breakeven_units (T036)
+  'margins_breakeven.margin_from_costs': (
+    text: r'Revenue is $24M and costs are $15M. What is the profit margin?',
+    answer: '37.5',
+    unit: '%',
+  ),
+  'margins_breakeven.breakeven_units': (
+    text:
+        r'Price $47, variable cost $35, fixed costs $432K. How many units to break even?',
+    answer: '36,000',
+    unit: 'units',
+  ),
   // L4
-  // margins_breakeven.price_for_margin (T037)
-  // margins_breakeven.breakeven_revenue (T038)
+  'margins_breakeven.price_for_margin': (
+    text: r'A product costs $8 to make. What price gives a 80% gross margin?',
+    answer: '40',
+    unit: null,
+  ),
+  'margins_breakeven.breakeven_revenue': (
+    text:
+        r'Fixed costs are $25M and the contribution margin is 40%. What revenue breaks even?',
+    answer: '62.5',
+    unit: r'$M',
+  ),
   // L5
-  // margins_breakeven.margin_after_price_rise (T039)
-  // margins_breakeven.units_for_profit (T040)
+  'margins_breakeven.margin_after_price_rise': (
+    text:
+        r'Margin is 25%. If price rises 15% and costs stay flat, what is the new margin?',
+    answer: '34.8',
+    unit: '%',
+  ),
+  'margins_breakeven.units_for_profit': (
+    text:
+        r'Price $35, variable cost $25, fixed costs $110K. How many units for a $100K profit?',
+    answer: '21,000',
+    unit: 'units',
+  ),
 };
 
 /// Every registered template with the category it is registered on.
@@ -158,6 +204,10 @@ List<(CategoryDefinition, QuestionTemplate)> _registered() => [
 ];
 
 void main() {
+  test('pins all 30 templates of docs/question_templates.md', () {
+    expect(snapshots, hasLength(30));
+  });
+
   test('every registered template is pinned and every pin is registered', () {
     final registeredIds = {for (final (_, t) in _registered()) t.id};
     expect(

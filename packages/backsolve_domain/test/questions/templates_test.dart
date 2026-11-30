@@ -23,6 +23,12 @@ const _maxTextLength = 90;
 /// The answer-row suffixes the question screen knows.
 const _allowedUnits = {'%', r'$M', 'units', 'years', null};
 
+/// Seeded draws per category × level for the FR-026 pool check.
+const _poolDraws = 2000;
+
+/// The fewest distinct texts a category × level may offer (FR-026).
+const _minPool = 20;
+
 /// Checks [_draws] draws of [template], registered on [category].
 void _checkTemplate(CategoryDefinition category, QuestionTemplate template) {
   expect(
@@ -108,6 +114,27 @@ void main() {
     );
   });
 
-  // The FR-026 pool check (≥ 20 distinct texts per content category and
-  // level) is added in T041, once all 30 templates are registered.
+  // FR-026: a session at one level of one category must not run dry of fresh
+  // questions, so every content category × level offers ≥ 20 distinct texts.
+  group('FR-026 pools', () {
+    for (final category in categoryRegistry.where((c) => c.hasContent)) {
+      for (final level in DifficultyLevel.values) {
+        test(
+          '${category.id} at ${level.name} yields ≥ $_minPool distinct texts '
+          'over $_poolDraws draws',
+          () {
+            final templates = category.templatesAt(level);
+            expect(templates, isNotEmpty);
+            final random = Random(_seed);
+            final texts = <String>{};
+            for (var i = 0; i < _poolDraws; i++) {
+              final template = templates[i % templates.length];
+              texts.add(template.generate(random).text);
+            }
+            expect(texts.length, greaterThanOrEqualTo(_minPool));
+          },
+        );
+      }
+    }
+  });
 }

@@ -62,6 +62,94 @@ void main() {
     });
   });
 
+  group('content', () {
+    test('exactly Percentages, Growth & CAGR and Margins & Breakeven have '
+        'content (FR-002)', () {
+      expect(
+        [
+          for (final d in categoryRegistry)
+            if (d.hasContent) d.id,
+        ],
+        ['percentages', 'growth_cagr', 'margins_breakeven'],
+      );
+    });
+
+    test('template ids are unique and prefixed with their category id', () {
+      final ids = <String>[];
+      for (final category in categoryRegistry) {
+        for (final template in category.templates) {
+          expect(
+            template.id,
+            startsWith('${category.id}.'),
+            reason: '${template.id} is registered on ${category.id}',
+          );
+          ids.add(template.id);
+        }
+      }
+      expect(ids.toSet(), hasLength(ids.length), reason: 'duplicate ids');
+    });
+
+    test('every category has no templates or at least one at each level', () {
+      for (final category in categoryRegistry) {
+        if (!category.hasContent) continue;
+        for (final level in DifficultyLevel.values) {
+          expect(
+            category.templatesAt(level),
+            isNotEmpty,
+            reason: '${category.id} has no template at $level',
+          );
+        }
+      }
+    });
+  });
+
+  group('contentCategoryIds', () {
+    test('keeps the given order', () {
+      expect(
+        contentCategoryIds(['margins_breakeven', 'percentages', 'growth_cagr']),
+        ['margins_breakeven', 'percentages', 'growth_cagr'],
+      );
+    });
+
+    test('drops unknown ids and ids without content', () {
+      expect(
+        contentCategoryIds([
+          'multiplication',
+          'growth_cagr',
+          'nope',
+          '',
+          'estimation',
+          'percentages',
+        ]),
+        ['growth_cagr', 'percentages'],
+      );
+      expect(contentCategoryIds(['big_numbers', 'nope']), isEmpty);
+      expect(contentCategoryIds(const []), isEmpty);
+    });
+  });
+
+  group('hasAnyContent', () {
+    test('is true when any id names a category with content', () {
+      expect(hasAnyContent(['multiplication', 'margins_breakeven']), isTrue);
+      expect(hasAnyContent(['percentages']), isTrue);
+    });
+
+    test('is false for no ids, unknown ids or content-less categories', () {
+      expect(hasAnyContent(const []), isFalse);
+      expect(hasAnyContent(['nope']), isFalse);
+      expect(
+        hasAnyContent([
+          'multiplication',
+          'division_ratios',
+          'fractions_percent',
+          'big_numbers',
+          'estimation',
+        ]),
+        isFalse,
+      );
+    });
+  });
+
   group('findCategoryDefinition', () {
     test('returns the definition for a known id', () {
       expect(findCategoryDefinition('percentages')?.name, 'Percentages');
