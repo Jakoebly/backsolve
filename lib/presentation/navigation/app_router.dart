@@ -4,17 +4,22 @@ import 'package:go_router/go_router.dart';
 
 import '../screens/home/home_screen.dart';
 import '../screens/practice/practice_screen.dart';
+import '../screens/session/question_screen.dart';
+import '../screens/session/session_end_screen.dart';
 import '../screens/session_setup/session_setup_screen.dart';
 import '../screens/session_setup/unknown_preset_screen.dart';
 import '../screens/shell/app_shell.dart';
 import 'app_routes.dart';
+import 'session_route_params.dart';
 
 /// The single declared route table (Constitution V, contracts/routes.md,
 /// research.md R-10): a stateful shell with the Home and Practice branches
-/// plus the top-level Session Setup route. Exactly three named routes.
+/// plus the top-level Session Setup, question and session end routes.
+/// Exactly five named routes (feature 003 contracts/routes.md). The three
+/// top-level routes sit outside the shell, so none shows the tab bar.
 ///
-/// Planned additions (`session`, `progress`) are appended; the rows here do
-/// not change.
+/// Planned additions (`progress`) are appended; the rows here do not
+/// change.
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.homePath,
   routes: [
@@ -47,6 +52,16 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) =>
           _buildSessionSetup(state.uri.queryParameters),
     ),
+    GoRoute(
+      name: AppRoutes.session,
+      path: AppRoutes.sessionPath,
+      builder: (context, state) => _buildSession(state.uri.queryParameters),
+    ),
+    GoRoute(
+      name: AppRoutes.sessionEnd,
+      path: AppRoutes.sessionEndPath,
+      builder: (context, state) => const SessionEndScreen(),
+    ),
   ],
   errorBuilder: (context, state) => const UnknownPresetScreen(),
 );
@@ -67,4 +82,16 @@ Widget _buildSessionSetup(Map<String, String> query) {
     return SessionSetupScreen(kind: kind, categoryId: categoryId);
   }
   return SessionSetupScreen(kind: kind);
+}
+
+/// The question screen for the `SessionConfig` in [query]. A query that
+/// does not decode, or a config none of whose categories has questions
+/// (which `launchSession` never opens), shows the plain "Unknown session
+/// preset" page instead of a session that cannot draw a question.
+Widget _buildSession(Map<String, String> query) {
+  final config = SessionRouteParams.decode(query);
+  if (config == null || !hasAnyContent(config.categoryIds)) {
+    return const UnknownPresetScreen();
+  }
+  return QuestionScreen(config: config);
 }

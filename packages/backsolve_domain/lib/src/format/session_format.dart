@@ -56,10 +56,14 @@ String formatLevelLabel(DifficultyLevel level) => 'LEVEL ${level.number}';
 /// part, everything after it exactly as typed (`'1234.'` → `'1,234.'`,
 /// `'0.5'` → `'0.5'`, `'123456'` → `'123,456'`). Display only: the raw text
 /// is what gets judged, and the commas never count toward the six digits.
+///
+/// Idempotent: commas already in [raw] are regrouped, so an already
+/// grouped `Question.displayAnswer` (`'3,000'`) passes through unchanged.
 String formatAnswerText(String raw) {
-  final point = raw.indexOf('.');
-  final whole = point < 0 ? raw : raw.substring(0, point);
-  final rest = point < 0 ? '' : raw.substring(point);
+  final text = raw.replaceAll(',', '');
+  final point = text.indexOf('.');
+  final whole = point < 0 ? text : text.substring(0, point);
+  final rest = point < 0 ? '' : text.substring(point);
   final buffer = StringBuffer();
   for (var i = 0; i < whole.length; i++) {
     if (i > 0 && (whole.length - i) % 3 == 0) buffer.write(',');

@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../providers/category_providers.dart';
+import '../../providers/session_launcher.dart';
 import '../../providers/session_preset_provider.dart';
 import '../../providers/session_setup_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/category_picker.dart';
-import '../../widgets/coming_soon_sheet.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/section_label.dart';
 import '../../widgets/segmented_control.dart';
@@ -219,22 +219,16 @@ class _Sections extends ConsumerWidget {
   }
 }
 
-/// "Start Session": persists the session, then shows the placeholder;
-/// dismissing it leaves the user here with the selections intact (FR-025,
-/// US3 scenario 6). Disabled without a category or while a start is in
+/// "Start Session" (FR-025, feature 003 FR-004/FR-006): persists the
+/// session and opens the question screen above this one. A selection with
+/// no category that has questions persists nothing and shows the "coming
+/// soon" sheet instead; dismissing it leaves the user here with the
+/// selections intact. Disabled without a category or while a start is in
 /// flight (FR-020).
 class _StartButton extends ConsumerWidget {
   const _StartButton({required this.presetKey});
 
   final PresetKey presetKey;
-
-  Future<void> _start(
-    BuildContext context,
-    SessionSetupController controller,
-  ) async {
-    await controller.start();
-    if (context.mounted) await showComingSoon(context, 'Question answering');
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -245,7 +239,14 @@ class _StartButton extends ConsumerWidget {
     );
     return PrimaryButton(
       label: 'Start Session',
-      onPressed: controller.canStart ? () => _start(context, controller) : null,
+      onPressed: controller.canStart
+          ? () => launchSession(
+              context,
+              ref,
+              config: controller.config,
+              persist: controller.start,
+            )
+          : null,
     );
   }
 }

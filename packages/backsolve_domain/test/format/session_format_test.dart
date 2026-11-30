@@ -93,6 +93,10 @@ void main() {
       '123456': '123,456',
       '100000': '100,000',
       '0.12345': '0.12345',
+      // Idempotent: an already grouped display answer is unchanged.
+      '3,000': '3,000',
+      '100,000': '100,000',
+      '12,345.6': '12,345.6',
     };
     for (final MapEntry(key: raw, value: shown) in cases.entries) {
       test('"$raw" → "$shown"', () => expect(formatAnswerText(raw), shown));

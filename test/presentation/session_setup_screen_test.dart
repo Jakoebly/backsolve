@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:backsolve/app.dart';
 import 'package:backsolve/data/database/app_database.dart';
 import 'package:backsolve/data/repositories/session_repository.dart';
@@ -5,7 +7,10 @@ import 'package:backsolve/data/seed/seeder.dart';
 import 'package:backsolve/presentation/navigation/app_router.dart';
 import 'package:backsolve/presentation/navigation/app_routes.dart';
 import 'package:backsolve/presentation/providers/database_providers.dart';
+import 'package:backsolve/presentation/providers/session_runtime_providers.dart';
+import 'package:backsolve/presentation/screens/session/question_screen.dart';
 import 'package:backsolve/presentation/screens/session_setup/session_setup_screen.dart';
+import 'package:backsolve/presentation/screens/shell/app_shell.dart';
 import 'package:backsolve/presentation/widgets/category_picker.dart';
 import 'package:backsolve/presentation/widgets/primary_button.dart';
 import 'package:backsolve/presentation/widgets/segmented_control.dart';
@@ -17,6 +22,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fake_monotonic_clock.dart';
+
 /// Session Setup on a seeded in-memory database (US2 title, US3). Seeded
 /// levels: Margins & Breakeven L3; all eight categories average 3.5 → L4.
 void main() {
@@ -26,6 +33,15 @@ void main() {
   const marginsKey = {
     SessionSetupParams.mode: 'category',
     SessionSetupParams.category: 'margins_breakeven',
+  };
+  const percentagesKey = {
+    SessionSetupParams.mode: 'category',
+    SessionSetupParams.category: 'percentages',
+  };
+  // A registered category without question templates (feature 003 FR-002).
+  const bigNumbersKey = {
+    SessionSetupParams.mode: 'category',
+    SessionSetupParams.category: 'big_numbers',
   };
   const adaptiveL3 = 'Starts at L3, Fast/right moves up, wrong moves down.';
   const adaptiveL4 = 'Starts at L4, Fast/right moves up, wrong moves down.';
@@ -56,6 +72,8 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(() => now),
+          randomProvider.overrideWithValue(Random(42)),
+          monotonicClockProvider.overrideWithValue(FakeMonotonicClock().now),
         ],
         child: const BacksolveApp(),
       ),
@@ -181,11 +199,10 @@ void main() {
   // to is much wider than Roboto and wraps these lines where no device
   // does, so line counts cannot be asserted here.
 
-  testWidgets('Start persists the chosen configuration, shows the placeholder, '
-      'and dismissing it keeps the selections (FR-025, US3 scenarios 5–6)', (
-    tester,
-  ) async {
-    await onSetup(tester, marginsKey, () async {
+  testWidgets('Start persists the chosen configuration and opens the question '
+      'screen above the shell (FR-025; feature 003 FR-006, FR-007, US1 '
+      'scenario 1)', (tester) async {
+    await onSetup(tester, percentagesKey, () async {
       final before = await sessionCount(tester);
       await tester.tap(find.text('Fixed Set'));
       await tester.tap(find.text('L2'));
@@ -194,9 +211,24 @@ void main() {
 
       await tester.tap(find.text('Start Session'));
       await tester.pumpAndSettle();
-      expect(find.text('Question answering is coming soon'), findsOneWidget);
-      expect(await sessionCount(tester), before + 1);
+      expect(find.byType(QuestionScreen), findsOneWidget);
+      expect(find.byType(AppShell), findsNothing, reason: 'no tab bar');
+      expect(find.text('Question answering is coming soon'), findsNothing);
+      expect(find.text('Percentages (Fixed)'), findsOneWidget);
+      expect(find.text('1 of 20'), findsOneWidget);
+      expect(find.text('19 left'), findsOneWidget);
+      expect(find.text('LEVEL 2'), findsOneWidget);
+      expect(find.text('Type your answer here'), findsOneWidget);
+      expect(find.text('Estimation'), findsOneWidget, reason: 'mode pill');
+      expect(
+        tester
+            .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'Submit'))
+            .onPressed,
+        isNull,
+        reason: 'Submit disabled',
+      );
 
+      expect(await sessionCount(tester), before + 1);
       final session = await newestSession(tester);
       expect(session.startedAt, now);
       expect(session.endedAt, isNull);
@@ -207,10 +239,28 @@ void main() {
           type: SessionType.fixedSet,
           difficulty: const FixedDifficultySetting(DifficultyLevel.l2),
           answerMode: AnswerMode.estimation,
-          categoryIds: const ['margins_breakeven'],
+          categoryIds: const ['percentages'],
           presetKind: PresetKind.category,
         ),
       );
+    });
+  });
+
+  testWidgets('Start on a category without questions still shows the '
+      'placeholder, stores nothing, and dismissing it keeps the selections '
+      '(feature 003 FR-004, FR-006; US3 scenario 6)', (tester) async {
+    await onSetup(tester, bigNumbersKey, () async {
+      final before = await sessionCount(tester);
+      await tester.tap(find.text('Fixed Set'));
+      await tester.tap(find.text('L2'));
+      await tester.tap(find.text('Estimation'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Start Session'));
+      await tester.pumpAndSettle();
+      expect(find.text('Question answering is coming soon'), findsOneWidget);
+      expect(find.byType(QuestionScreen), findsNothing);
+      expect(await sessionCount(tester), before, reason: 'no record');
 
       await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
@@ -238,8 +288,8 @@ void main() {
         const AdaptiveDifficultySetting(DifficultyLevel.l3),
       );
       expect(session.config.answerMode, AnswerMode.exact);
-      await tester.tap(find.text('Got it'));
-      await tester.pumpAndSettle();
+      expect(find.text('Margins & Breakeven (Timed)'), findsOneWidget);
+      expect(find.text('LEVEL 3'), findsOneWidget);
     });
   });
 
@@ -295,8 +345,7 @@ void main() {
         session.config.difficulty,
         const AdaptiveDifficultySetting(DifficultyLevel.l4),
       );
-      await tester.tap(find.text('Got it'));
-      await tester.pumpAndSettle();
+      expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
     });
   });
 
