@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:backsolve_domain/backsolve_domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -45,21 +47,29 @@ final class LiveSessionView {
 /// and the timed clock. Every method is a no-op in a phase where it does not
 /// apply, so double taps can neither judge twice nor skip a question.
 ///
-/// [LiveSessionView.remaining] is refreshed on every action; the timed
-/// session's 100 ms ticker and its expiry at 0:00 are not wired yet.
+/// A timed session also runs a [tick] ticker, but only while the user is
+/// answering and nothing pauses the clock (FR-023): each tick republishes
+/// [LiveSessionView.remaining] and ends the session once it reaches zero
+/// (FR-024), at most one tick late.
 class LiveSessionController extends Notifier<LiveSessionView> {
   LiveSessionController(this.config);
 
   /// The session as started; the provider family's key.
   final SessionConfig config;
 
+  /// How often a running timed clock is re-read: the bar's refresh rate,
+  /// and the most that expiry can be late (research R-07).
+  static const tick = Duration(milliseconds: 100);
+
   late SessionEngine _engine;
   late Duration Function() _clock;
   late PausableStopwatch _stopwatch;
   final Set<PauseReason> _pauseReasons = {};
+  Timer? _ticker;
 
   /// Draws the first question from the content subset of [config]'s
-  /// categories (FR-003) and starts its stopwatch.
+  /// categories (FR-003) and starts its stopwatch, and in a timed session
+  /// the clock.
   ///
   /// Throws a [StateError] when none of the categories has content:
   /// `launchSession` shows "coming soon" instead of opening such a session.
@@ -83,8 +93,10 @@ class LiveSessionController extends Notifier<LiveSessionView> {
     );
     _clock = ref.read(monotonicClockProvider);
     _pauseReasons.clear();
+    ref.onDispose(_stopTicker);
     final session = _engine.start();
     _stopwatch = PausableStopwatch(_clock)..start();
+    _syncTicker(session);
     return _view(session);
   }
 
@@ -98,18 +110,21 @@ class LiveSessionController extends Notifier<LiveSessionView> {
   }
 
   /// Judges the typed answer once, with the question's answering time
-  /// (FR-017). In a timed session whose clock is already used up, the
-  /// engine expires the session instead: the clock wins.
+  /// (FR-017), and stops the clock for feedback (FR-023).
+  ///
+  /// The clock is read first: in a timed session whose time is already up,
+  /// the engine expires the session instead of judging, so when time runs
+  /// out at the same moment as Submit, the clock wins.
   void submit() {
     final current = _session;
     if (!current.canSubmit) return;
-    final next = _engine.submit(current, elapsed: _stopwatch.elapsed);
+    final elapsed = _stopwatch.elapsed;
     _stopwatch.pause();
-    state = _view(next);
+    _publish(_engine.submit(current, elapsed: elapsed));
   }
 
-  /// Leaves feedback: the next question, with a new stopwatch, or the end
-  /// of a fixed set (FR-019).
+  /// Leaves feedback: the next question, with a new stopwatch and a running
+  /// clock again, or the end of a fixed set (FR-019).
   void advance() {
     final current = _session;
     if (current.phase != SessionPhase.feedback) return;
@@ -118,7 +133,7 @@ class LiveSessionController extends Notifier<LiveSessionView> {
       _stopwatch = PausableStopwatch(_clock)..start();
       if (_pauseReasons.isNotEmpty) _stopwatch.pause();
     }
-    state = _view(next);
+    _publish(next);
   }
 
   /// Stops the clock for [reason] (FR-023). Several reasons can be active
@@ -127,7 +142,7 @@ class LiveSessionController extends Notifier<LiveSessionView> {
     if (_session.phase == SessionPhase.ended) return;
     if (!_pauseReasons.add(reason)) return;
     _stopwatch.pause();
-    state = _view(_session);
+    _publish(_session);
   }
 
   /// Lifts [reason]. The clock runs again only when no reason is left and
@@ -138,7 +153,7 @@ class LiveSessionController extends Notifier<LiveSessionView> {
     if (_pauseReasons.isEmpty && _session.phase == SessionPhase.answering) {
       _stopwatch.resume();
     }
-    state = _view(_session);
+    _publish(_session);
   }
 
   /// Ends the session from the end-session sheet, in any phase (FR-034).
@@ -146,7 +161,49 @@ class LiveSessionController extends Notifier<LiveSessionView> {
     final current = _session;
     if (current.phase == SessionPhase.ended) return;
     _stopwatch.pause();
-    state = _view(_engine.end(current));
+    _publish(_engine.end(current));
+  }
+
+  /// One [tick] of a running timed clock: ends the session at zero, and
+  /// otherwise republishes a changed reading only, so a clock that did not
+  /// move (an injected test clock) schedules no frame.
+  void _onTick() {
+    final current = _session;
+    if (current.phase != SessionPhase.answering) {
+      _stopTicker();
+      return;
+    }
+    final left = _engine.remaining(current, currentElapsed: _stopwatch.elapsed);
+    if (left <= Duration.zero) {
+      _stopwatch.pause();
+      _publish(_engine.expire(current));
+    } else if (left != state.remaining) {
+      state = _view(current);
+    }
+  }
+
+  void _publish(LiveSession session) {
+    state = _view(session);
+    _syncTicker(session);
+  }
+
+  /// Runs the ticker exactly while [session] is timed, answering and not
+  /// paused.
+  void _syncTicker(LiveSession session) {
+    final running =
+        session.isTimed &&
+        session.phase == SessionPhase.answering &&
+        _pauseReasons.isEmpty;
+    if (!running) {
+      _stopTicker();
+    } else {
+      _ticker ??= Timer.periodic(tick, (_) => _onTick());
+    }
+  }
+
+  void _stopTicker() {
+    _ticker?.cancel();
+    _ticker = null;
   }
 
   LiveSessionView _view(LiveSession session) => LiveSessionView(
@@ -159,8 +216,8 @@ class LiveSessionController extends Notifier<LiveSessionView> {
 }
 
 /// The running session for a config: alive while the question screen is
-/// open, so rotation keeps it; leaving the route disposes it, so every
-/// start is a fresh session (research R-08).
+/// open, so rotation keeps it; leaving the route disposes it, which also
+/// stops the timed clock, so every start is a fresh session (research R-08).
 final liveSessionControllerProvider = NotifierProvider.autoDispose
     .family<LiveSessionController, LiveSessionView, SessionConfig>(
       LiveSessionController.new,

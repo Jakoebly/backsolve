@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:backsolve/presentation/screens/session/question_view.dart';
 import 'package:backsolve/presentation/theme/app_theme.dart';
 import 'package:backsolve/presentation/widgets/answer_row.dart';
+import 'package:backsolve/presentation/widgets/end_session_sheet.dart';
 import 'package:backsolve/presentation/widgets/primary_button.dart';
 import 'package:backsolve/presentation/widgets/session_progress_card.dart';
 import 'package:flutter/gestures.dart' show kPressTimeout;
@@ -22,8 +25,9 @@ import '../../support/real_fonts.dart';
 /// Regenerate with `flutter test --update-goldens test/presentation/goldens`
 /// and review every image beside its mockup before committing (SC-006).
 /// The deliberate differences: the title follows FR-008 ("Growth & CAGR"
-/// for the mockups' illustrative "Percentages & Growth"), and Roboto stands
-/// in for the mockups' canvas font.
+/// for the mockups' illustrative "Percentages & Growth"), the open strip
+/// always has ten slices and its question number follows FR-022, and Roboto
+/// stands in for the mockups' canvas font.
 void main() {
   late bool fontsLoaded;
 
@@ -34,6 +38,7 @@ void main() {
   /// The mockups' shared state: "7 of 20" with 6 answered, typing "33.3"
   /// in an Estimation session, Submit enabled.
   QuestionViewData base({
+    String typeLabel = '(Fixed)',
     AnswerRowState answerRow = const AnswerRowState.typing('33.3'),
     ProgressCardData progress = const FixedProgress(
       questionNumber: 7,
@@ -45,7 +50,7 @@ void main() {
     bool primaryEnabled = true,
   }) => QuestionViewData(
     titleName: 'Growth & CAGR',
-    typeLabel: '(Fixed)',
+    typeLabel: typeLabel,
     progress: progress,
     levelLabel: 'LEVEL 4',
     questionText: r'Revenue grew from $4.2M to $5.6M. What is the growth rate?',
@@ -157,5 +162,60 @@ void main() {
   ) async {
     if (!await pumpQuestionView(tester, base(modeLabel: 'Exact'))) return;
     await expectGolden('question_exact');
+  });
+
+  testWidgets('question_timed: 6 answered, 0:41, the bar at 41/60', (
+    tester,
+  ) async {
+    final data = base(
+      typeLabel: '(Timed)',
+      progress: const TimedProgress(
+        answeredCount: 6,
+        remaining: Duration(seconds: 41),
+      ),
+    );
+    if (!await pumpQuestionView(tester, data)) return;
+    await expectGolden('question_timed');
+  });
+
+  testWidgets('question_final_seconds: 0:08 and the bar in alert red', (
+    tester,
+  ) async {
+    final data = base(
+      typeLabel: '(Timed)',
+      progress: const TimedProgress(
+        answeredCount: 6,
+        remaining: Duration(seconds: 8),
+      ),
+    );
+    if (!await pumpQuestionView(tester, data)) return;
+    await expectGolden('question_final_seconds');
+  });
+
+  testWidgets('question_open: Question 8, 6 correct, T T T R T T T + 3 empty', (
+    tester,
+  ) async {
+    // The mockup reads "Question 7" beside seven answered slices, which
+    // FR-022 rules out (question n on screen means n − 1 answered): the
+    // strip and "6 correct" are kept, the number follows the rule (R-10).
+    final data = base(
+      typeLabel: '(Open)',
+      progress: const OpenProgress(
+        questionNumber: 8,
+        correctCount: 6,
+        recentOutcomes: [true, true, true, false, true, true, true],
+      ),
+    );
+    if (!await pumpQuestionView(tester, data)) return;
+    await expectGolden('question_open');
+  });
+
+  testWidgets('question_end_session: the real sheet over the fixed state', (
+    tester,
+  ) async {
+    if (!await pumpQuestionView(tester, base())) return;
+    unawaited(showEndSessionSheet(tester.element(find.byType(QuestionView))));
+    await tester.pumpAndSettle();
+    await expectGolden('question_end_session');
   });
 }

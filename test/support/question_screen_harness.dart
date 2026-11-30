@@ -77,6 +77,13 @@ class QuestionScreenHarness {
   /// The live session behind the screen.
   LiveSession get session => _view.session;
 
+  /// The timed clock as the controller last published it; `null` for fixed
+  /// and open sessions.
+  Duration? get remaining => _view.remaining;
+
+  /// Whether anything (the sheet, the background) pauses the session.
+  bool get paused => _view.paused;
+
   LiveSessionView get _view {
     final element = tester.element(find.byType(BacksolveApp));
     return ProviderScope.containerOf(
@@ -97,8 +104,34 @@ class QuestionScreenHarness {
     final key = c == '<'
         ? find.bySemanticsLabel('Backspace')
         : find.descendant(of: find.byType(Keypad), matching: find.text(c));
-    await tester.tap(key);
+    await _tapVisible(key);
     await tester.pump();
+  }
+
+  /// Lets [d] pass on the session's clock and in the test's fake time
+  /// together, so a timed session's ticker sees it and the screen shows it.
+  Future<void> elapse(Duration d) async {
+    clock.advance(d);
+    await tester.pump(d);
+  }
+
+  /// Taps the header's back chevron and lets the result settle.
+  Future<void> tapBack() async {
+    await _tapVisible(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+  }
+
+  /// Sends the system back (gesture or button) and lets it settle.
+  Future<void> systemBack() async {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+
+  /// Scrolls [finder] into view, then taps it. The page scrolls when the
+  /// question is long, which the test font (1 em per glyph) makes likely.
+  Future<void> _tapVisible(Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.tap(finder);
   }
 
   /// Types [text] key by key (see [tapKey]).
@@ -110,7 +143,7 @@ class QuestionScreenHarness {
 
   /// Taps the primary button (Submit, Next question or Finish) once.
   Future<void> tapPrimary() async {
-    await tester.tap(find.byType(PrimaryButton));
+    await _tapVisible(find.byType(PrimaryButton));
     await tester.pumpAndSettle();
   }
 

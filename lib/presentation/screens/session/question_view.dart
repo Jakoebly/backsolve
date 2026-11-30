@@ -30,7 +30,9 @@ final class QuestionViewData {
   /// The view of [view]'s session as it is now.
   ///
   /// The level label is the level of the question on screen, not the level
-  /// the next question will be drawn at (FR-032).
+  /// the next question will be drawn at (FR-032). A timed session's clock
+  /// is [LiveSessionView.remaining], which the controller always sets for
+  /// timed sessions.
   factory QuestionViewData.from(LiveSessionView view) {
     final s = view.session;
     final judgement = s.judgement;
@@ -43,7 +45,15 @@ final class QuestionViewData {
           questionNumber: s.questionNumber,
           answeredCount: s.answeredCount,
         ),
-        SessionType.timed || SessionType.open => null,
+        SessionType.timed => TimedProgress(
+          answeredCount: s.answeredCount,
+          remaining: view.remaining!,
+        ),
+        SessionType.open => OpenProgress(
+          questionNumber: s.questionNumber,
+          correctCount: s.correctCount,
+          recentOutcomes: s.recentOutcomes,
+        ),
       },
       levelLabel: formatLevelLabel(s.question.level),
       questionText: s.question.text,
@@ -75,9 +85,8 @@ final class QuestionViewData {
   /// "(Fixed)", "(Timed)" or "(Open)".
   final String typeLabel;
 
-  /// The progress card, or `null` for a session type whose card variant is
-  /// not built yet (timed and open): the view then shows no card.
-  final ProgressCardData? progress;
+  /// The progress card's variant and values (FR-020–FR-022).
+  final ProgressCardData progress;
 
   /// "LEVEL n" of the question on screen.
   final String levelLabel;
@@ -125,7 +134,6 @@ class QuestionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final progress = data.progress;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -145,10 +153,8 @@ class QuestionView extends StatelessWidget {
                         onBack: onBack,
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      if (progress != null) ...[
-                        SessionProgressCard(data: progress),
-                        const SizedBox(height: AppSpacing.sm),
-                      ],
+                      SessionProgressCard(data: data.progress),
+                      const SizedBox(height: AppSpacing.sm),
                       QuestionCard(
                         levelLabel: data.levelLabel,
                         text: data.questionText,
