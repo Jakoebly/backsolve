@@ -1,10 +1,19 @@
+import 'dart:math';
+
 import 'package:backsolve/app.dart';
 import 'package:backsolve/data/database/app_database.dart';
+import 'package:backsolve/data/repositories/session_repository.dart';
 import 'package:backsolve/data/seed/seeder.dart';
+import 'package:backsolve/presentation/navigation/app_router.dart';
+import 'package:backsolve/presentation/navigation/app_routes.dart';
 import 'package:backsolve/presentation/providers/database_providers.dart';
+import 'package:backsolve/presentation/providers/session_runtime_providers.dart';
+import 'package:backsolve/presentation/screens/session/question_screen.dart';
 import 'package:backsolve/presentation/screens/shell/app_shell.dart';
 import 'package:backsolve/presentation/theme/app_theme.dart';
+import 'package:backsolve/presentation/widgets/answer_pill.dart';
 import 'package:backsolve/presentation/widgets/app_logo.dart';
+import 'package:backsolve/presentation/widgets/question_card.dart';
 import 'package:backsolve/presentation/widgets/quick_start_card.dart';
 import 'package:backsolve/presentation/widgets/sessions_block.dart';
 import 'package:backsolve/presentation/widgets/stat_tile.dart';
@@ -14,6 +23,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_monotonic_clock.dart';
+import '../support/recording_answer_feedback.dart';
 
 /// Home on a seeded in-memory database at a fixed clock. The expected
 /// numbers are recomputed by hand from `lib/data/seed/seed_data.dart` with
@@ -38,9 +50,13 @@ void main() {
 
   tearDown(() => db.close());
 
-  /// Pumps the app on Home, runs [body], then disposes the tree and pumps
-  /// once more so drift's stream-cleanup timer fires inside the test zone
-  /// (otherwise the binding reports a pending timer after disposal).
+  /// Pumps the app on Home, runs [body], then returns the shared router to
+  /// Home and disposes the tree, pumping once more so drift's stream-cleanup
+  /// timer fires inside the test zone (otherwise the binding reports a
+  /// pending timer after disposal).
+  ///
+  /// The quick start opens a real session, so randomness, the answering
+  /// clock and the sounds are test doubles here too (feature 003).
   Future<void> onHome(
     WidgetTester tester,
     Future<void> Function() body, {
@@ -54,6 +70,9 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(() => now),
+          randomProvider.overrideWithValue(Random(42)),
+          monotonicClockProvider.overrideWithValue(FakeMonotonicClock().now),
+          answerFeedbackProvider.overrideWithValue(RecordingAnswerFeedback()),
         ],
         child: const BacksolveApp(),
       ),
@@ -62,6 +81,8 @@ void main() {
     try {
       await body();
     } finally {
+      appRouter.go(AppRoutes.homePath);
+      await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox());
       // A duration is needed: a plain pump() only flushes microtasks and
       // would leave the zero-duration cleanup timers queued.
@@ -75,8 +96,34 @@ void main() {
       // The title, well clear of the play circle.
       await tester.tap(find.text('Mixed session'));
       await tester.pumpAndSettle();
-      // The placeholder only opens once the session has been persisted.
-      expect(find.text('Question answering is coming soon'), findsOneWidget);
+      expect(find.byType(QuestionScreen), findsOneWidget);
+      expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the play control opens a timed, exact session titled "Mixed '
+      'Categories (Timed)" at the level on the card, and records it '
+      '(feature 003 US7 scenario 1, FR-006)', (tester) async {
+    await onHome(tester, () async {
+      Future<int> sessions() async =>
+          (await tester.runAsync(() => SessionRepository(db).countAll()))!;
+      final before = await sessions();
+      expect(find.text('60 seconds · adaptive · L4'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(QuestionScreen), findsOneWidget);
+      expect(find.byType(AppShell), findsNothing, reason: 'no tab bar');
+      expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
+      expect(find.widgetWithText(AnswerModePill, 'Exact'), findsOneWidget);
+      expect(
+        tester.widget<QuestionCard>(find.byType(QuestionCard)).levelLabel,
+        'LEVEL 4',
+        reason: 'the level the card shows',
+      );
+      expect(find.text('1:00'), findsOneWidget);
+      expect(await sessions(), before + 1);
     });
   });
 
@@ -132,11 +179,7 @@ void main() {
         const Rect.fromLTRB(88, 20, 340, 76),
         reason: "'Backsolve'",
       );
-      expect(
-        tagline,
-        const Rect.fromLTRB(88, 84, 340, 112),
-        reason: 'tagline',
-      );
+      expect(tagline, const Rect.fromLTRB(88, 84, 340, 112), reason: 'tagline');
     });
   });
 

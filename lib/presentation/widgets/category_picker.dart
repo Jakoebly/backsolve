@@ -13,6 +13,10 @@ import 'app_card.dart';
 /// Tapping a card calls [onToggle] with its id; a selected card carries the
 /// 2 dp `primary` border and a filled check circle
 /// (theme-tokens.md §6 "Selected session-type card" / "Radio").
+///
+/// A category without questions yet is greyed out with a "SOON" label in
+/// place of the check circle and cannot be tapped (feature 003 FR-005,
+/// theme-tokens.md §7 "Soon picker card").
 class CategoryPicker extends StatelessWidget {
   const CategoryPicker({
     super.key,
@@ -40,11 +44,13 @@ class CategoryPicker extends StatelessWidget {
                     in categories.skip(row).take(2).indexed) ...[
                   if (index > 0) const SizedBox(width: AppSpacing.xs),
                   Expanded(
-                    child: _PickerCard(
-                      category: category,
-                      selected: selectedIds.contains(category.id),
-                      onTap: () => onToggle(category.id),
-                    ),
+                    child: _hasContent(category.id)
+                        ? _PickerCard(
+                            category: category,
+                            selected: selectedIds.contains(category.id),
+                            onTap: () => onToggle(category.id),
+                          )
+                        : _SoonCard(category: category),
                   ),
                 ],
                 // A lone last card keeps its column width.
@@ -60,6 +66,9 @@ class CategoryPicker extends StatelessWidget {
     );
   }
 }
+
+bool _hasContent(String categoryId) =>
+    findCategoryDefinition(categoryId)?.hasContent ?? false;
 
 /// Names that are broken by hand in the picker, keyed by registry id.
 ///
@@ -103,6 +112,40 @@ class _PickerCard extends StatelessWidget {
             const SizedBox(width: AppSpacing.xs),
             _CheckCircle(selected: selected),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A category without questions yet (FR-005): the picker card's shape at
+/// [AppOpacity.disabled], with "SOON" in place of the check circle and no
+/// tap target.
+class _SoonCard extends StatelessWidget {
+  const _SoonCard({required this.category});
+
+  final Category category;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      enabled: false,
+      child: Opacity(
+        opacity: AppOpacity.disabled,
+        child: AppCard(
+          radius: AppRadius.md,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _forcedLineBreaks[category.id] ?? category.name,
+                  style: AppTextStyles.categoryName,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              const Text('SOON', style: AppTextStyles.sectionLabel),
+            ],
+          ),
         ),
       ),
     );

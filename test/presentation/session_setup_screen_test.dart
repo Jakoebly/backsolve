@@ -372,7 +372,11 @@ void main() {
         ),
       );
 
-      for (final name in ['Percentages', 'Growth & CAGR', 'Estimation']) {
+      for (final name in [
+        'Percentages',
+        'Growth & CAGR',
+        'Margins & Breakeven',
+      ]) {
         await tester.tap(
           find.descendant(
             of: find.byType(CategoryPicker),

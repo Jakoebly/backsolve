@@ -6,10 +6,10 @@ import 'package:go_router/go_router.dart';
 import '../../navigation/app_routes.dart';
 import '../../providers/category_providers.dart';
 import '../../providers/session_preset_provider.dart';
+import '../../providers/session_launcher.dart';
 import '../../providers/session_providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/category_card.dart';
-import '../../widgets/coming_soon_sheet.dart';
 import '../../widgets/custom_session_row.dart';
 import '../../widgets/quick_start_card.dart';
 import '../../widgets/section_label.dart';
@@ -132,16 +132,19 @@ class _QuickStart extends ConsumerWidget {
   final String title;
   final bool teal;
 
-  /// Persists the session, then shows the placeholder; dismissing it leaves
-  /// the user on Practice (FR-014, FR-025).
+  /// Records the session and opens the question screen on it, or shows
+  /// "coming soon" with nothing recorded when none of the preset's
+  /// categories has questions yet (feature 003 FR-004, FR-006).
   Future<void> _start(
     BuildContext context,
     WidgetRef ref,
     SessionPreset preset,
-  ) async {
-    await ref.read(quickStartProvider).start(preset);
-    if (context.mounted) await showComingSoon(context, 'Question answering');
-  }
+  ) => launchSession(
+    context,
+    ref,
+    config: preset.defaultConfig!,
+    persist: () => ref.read(quickStartProvider).start(preset),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

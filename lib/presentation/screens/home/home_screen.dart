@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/category_providers.dart';
 import '../../providers/database_providers.dart';
 import '../../providers/session_preset_provider.dart';
+import '../../providers/session_launcher.dart';
 import '../../providers/session_providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_logo.dart';
-import '../../widgets/coming_soon_sheet.dart';
 import '../../widgets/quick_start_card.dart';
 import '../../widgets/sessions_block.dart';
 import '../../widgets/stat_tile.dart';
@@ -180,9 +180,9 @@ class HomeScreen extends ConsumerWidget {
 /// it, and its summary line is the stored overall level, so a session
 /// started here is reflected on return (SC-003).
 ///
-/// The play control starts a mixed session over every category with the
-/// preset's defaults and then shows the placeholder; dismissing it leaves
-/// the user on Home (FR-014, FR-025). It stays inert until the preset has
+/// The play control records a mixed session over every category with the
+/// preset's defaults and opens the question screen on it; its questions
+/// come from the categories that have content (feature 003 FR-003, FR-006). It stays inert until the preset has
 /// loaded, one frame after a cold start (SC-001).
 class _MixedSessionCard extends ConsumerWidget {
   const _MixedSessionCard({required this.summary});
@@ -194,17 +194,17 @@ class _MixedSessionCard extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     SessionPreset preset,
-  ) async {
-    await ref.read(quickStartProvider).start(preset);
-    if (context.mounted) await showComingSoon(context, 'Question answering');
-  }
+  ) => launchSession(
+    context,
+    ref,
+    config: preset.defaultConfig!,
+    persist: () => ref.read(quickStartProvider).start(preset),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final preset = ref
-        .watch(
-          sessionPresetProvider((kind: PresetKind.all, categoryId: null)),
-        )
+        .watch(sessionPresetProvider((kind: PresetKind.all, categoryId: null)))
         .value;
 
     return QuickStartCard(
