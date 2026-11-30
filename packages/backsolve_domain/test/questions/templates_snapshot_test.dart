@@ -15,20 +15,62 @@ import 'package:test/test.dart';
 const snapshots = <String, ({String text, String answer, String? unit})>{
   // ── Percentages ──
   // L1
-  // percentages.percent_of_easy (T011)
-  // percentages.what_percent_easy (T012)
+  'percentages.percent_of_easy': (
+    text: r'What is 10% of 180?',
+    answer: '18',
+    unit: null,
+  ),
+  'percentages.what_percent_easy': (
+    text: r'What percent of 100 is 40?',
+    answer: '40',
+    unit: '%',
+  ),
   // L2
-  // percentages.percent_of_fives (T013)
-  // percentages.percent_increase_round (T014)
+  'percentages.percent_of_fives': (
+    text: r'What is 30% of 760?',
+    answer: '228',
+    unit: null,
+  ),
+  'percentages.percent_increase_round': (
+    text: r'Sales rose from $50K to $65K. What is the percentage increase?',
+    answer: '30',
+    unit: '%',
+  ),
   // L3
-  // percentages.percent_of_any (T015)
-  // percentages.percent_decrease (T016)
+  'percentages.percent_of_any': (
+    text: r'What is 72% of 890?',
+    answer: '640.8',
+    unit: null,
+  ),
+  'percentages.percent_decrease': (
+    text: r'Costs fell from $24M to $15M. What is the percentage decrease?',
+    answer: '37.5',
+    unit: '%',
+  ),
   // L4
-  // percentages.reverse_increase (T017)
-  // percentages.points_vs_percent (T018)
+  'percentages.reverse_increase': (
+    text: r'After a 10% increase, the price is $220. What was it before?',
+    answer: '200',
+    unit: null,
+  ),
+  'percentages.points_vs_percent': (
+    text: r'Market share rose from 4% to 17%. By what percentage did it grow?',
+    answer: '325',
+    unit: '%',
+  ),
   // L5
-  // percentages.reverse_discount (T019)
-  // percentages.net_change (T020)
+  'percentages.reverse_discount': (
+    text:
+        r'After a 35% discount, a product sells for $390. What was the original price?',
+    answer: '600',
+    unit: null,
+  ),
+  'percentages.net_change': (
+    text:
+        r'A price rises 60% and then falls 20%. What is the net percentage increase?',
+    answer: '28',
+    unit: '%',
+  ),
 
   // ── Growth & CAGR ──
   // L1
