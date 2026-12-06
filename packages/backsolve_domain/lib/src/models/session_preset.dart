@@ -27,7 +27,9 @@ final class SessionPreset {
   /// Ids of the categories covered, in display order.
   final List<String> categoryIds;
 
-  /// The timed / adaptive / exact defaults the play control starts with.
+  /// What the card starts and Session Setup pre-selects: the saved
+  /// settings of the Mixed session and Weak spots quick starts, the
+  /// timed / adaptive / exact defaults for a category.
   final SessionConfig? defaultConfig;
 
   @override

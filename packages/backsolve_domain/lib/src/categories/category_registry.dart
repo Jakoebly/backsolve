@@ -32,3 +32,15 @@ CategoryDefinition? findCategoryDefinition(String id) {
   }
   return null;
 }
+
+/// The ids among [categoryIds] whose registered definition has content, in
+/// their given order (FR-003). Unknown ids and ids of categories without
+/// templates are dropped.
+List<String> contentCategoryIds(Iterable<String> categoryIds) => [
+  for (final id in categoryIds)
+    if (findCategoryDefinition(id)?.hasContent ?? false) id,
+];
+
+/// Whether any of [categoryIds] names a category with content (FR-004).
+bool hasAnyContent(Iterable<String> categoryIds) =>
+    contentCategoryIds(categoryIds).isNotEmpty;

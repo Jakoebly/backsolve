@@ -1,8 +1,13 @@
+import '../questions/question_template.dart';
+import 'difficulty_level.dart';
+
 /// Static content for one practice category, declared in its own file under
 /// `src/categories/` and listed in the registry (Constitution III).
 ///
-/// Question templates are not part of this version (spec Out of Scope); the
-/// question-answering feature adds a `templates` field here.
+/// [templates] is the category's template registry: adding a template is one
+/// new file under `src/templates/<id>/` plus one entry in that list
+/// (research R-04). A category either has no templates (it shows "coming
+/// soon") or at least one at every level 1–5.
 class CategoryDefinition {
   /// [id] must be non-empty snake_case. Only the length can be checked in a
   /// `const` constructor; the full snake_case rule is [isSnakeCase], which
@@ -11,6 +16,7 @@ class CategoryDefinition {
     required this.id,
     required this.name,
     required this.displayOrder,
+    this.templates = const [],
   }) : assert(id.length > 0, 'id must not be empty'),
        assert(displayOrder >= 0, 'displayOrder must not be negative');
 
@@ -22,6 +28,19 @@ class CategoryDefinition {
 
   /// 0-based position in the Practice grid (== index in the registry).
   final int displayOrder;
+
+  /// The category's question templates, in declaration order. Empty for a
+  /// category without content yet. Not part of equality.
+  final List<QuestionTemplate> templates;
+
+  /// Whether sessions can draw questions from this category (FR-002).
+  bool get hasContent => templates.isNotEmpty;
+
+  /// The templates at [level], in declaration order.
+  List<QuestionTemplate> templatesAt(DifficultyLevel level) => [
+    for (final template in templates)
+      if (template.level == level) template,
+  ];
 
   static final RegExp _snakeCase = RegExp(r'^[a-z][a-z0-9_]*$');
 

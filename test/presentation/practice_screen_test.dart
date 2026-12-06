@@ -1,9 +1,15 @@
+import 'dart:math';
+
 import 'package:backsolve/app.dart';
 import 'package:backsolve/data/database/app_database.dart';
 import 'package:backsolve/data/seed/seeder.dart';
 import 'package:backsolve/presentation/navigation/app_router.dart';
 import 'package:backsolve/presentation/navigation/app_routes.dart';
+import 'package:backsolve/presentation/navigation/session_route_params.dart';
 import 'package:backsolve/presentation/providers/database_providers.dart';
+import 'package:backsolve/presentation/providers/session_runtime_providers.dart';
+import 'package:backsolve/presentation/screens/practice/practice_screen.dart';
+import 'package:backsolve/presentation/screens/session/question_screen.dart';
 import 'package:backsolve/presentation/screens/session_setup/session_setup_screen.dart';
 import 'package:backsolve/presentation/theme/app_theme.dart';
 import 'package:backsolve/presentation/widgets/category_card.dart';
@@ -11,11 +17,16 @@ import 'package:backsolve/presentation/widgets/custom_session_row.dart';
 import 'package:backsolve/data/repositories/session_repository.dart';
 import 'package:backsolve/presentation/widgets/settings_chip.dart';
 import 'package:backsolve/presentation/widgets/setup_back_button.dart';
+import 'package:backsolve_domain/backsolve_domain.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_monotonic_clock.dart';
+import '../support/recording_answer_feedback.dart';
 
 /// Practice on a seeded in-memory database (US2). The expected badges are
 /// the category rows of `lib/data/seed/seed_data.dart`.
@@ -57,6 +68,9 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(() => now),
+          randomProvider.overrideWithValue(Random(42)),
+          monotonicClockProvider.overrideWithValue(FakeMonotonicClock().now),
+          answerFeedbackProvider.overrideWithValue(RecordingAnswerFeedback()),
         ],
         child: const BacksolveApp(),
       ),
@@ -210,9 +224,11 @@ void main() {
       // Anywhere on the card except the chip starts the session.
       await tester.tap(find.text('All categories'));
       await tester.pumpAndSettle();
-      expect(find.text('Question answering is coming soon'), findsOneWidget);
+      expect(find.byType(QuestionScreen), findsOneWidget);
       expect(await sessions(), before + 1);
-      await tester.tap(find.text('Got it'));
+      // Back to Practice for the chip (the end-session flow is covered by
+      // end_session_sheet_test.dart).
+      appRouter.go(AppRoutes.practicePath);
       await tester.pumpAndSettle();
 
       // The chip sits deeper in the tree, so it wins its own taps: it is
@@ -228,13 +244,125 @@ void main() {
     });
   });
 
+  testWidgets("the chip edits the card's settings: Save settings closes "
+      "Session Setup, the chip shows them, the card starts them, and Home's "
+      'Mixed session follows (user request, 2026-12-01)', (tester) async {
+    await onPractice(tester, () async {
+      String chip(int index) => tester
+          .widgetList<SettingsChip>(find.byType(SettingsChip))
+          .elementAt(index)
+          .label;
+      expect(chip(0), 'Timed · Adaptive · Exact');
+      expect(chip(1), 'Timed · Adaptive · Exact');
+
+      await tester.tap(find.byType(SettingsChip).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Save settings'), findsOneWidget);
+      expect(find.text('Start session'), findsNothing);
+      for (final choice in ['Fixed Set', 'L2', 'Estimation']) {
+        await tester.ensureVisible(find.text(choice));
+        await tester.tap(find.text(choice));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Save settings'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SessionSetupScreen), findsNothing);
+      expect(find.byType(PracticeScreen), findsOneWidget);
+      expect(chip(0), 'Fixed · L2 · Estimation');
+      expect(chip(1), 'Timed · Adaptive · Exact', reason: 'Weak spots apart');
+
+      await tester.tap(find.text('All categories'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mixed Categories (Fixed)'), findsOneWidget);
+      final config = SessionRouteParams.decode(
+        appRouter.state.uri.queryParameters,
+      )!;
+      expect(config.type, SessionType.fixedSet);
+      expect(
+        config.difficulty,
+        const FixedDifficultySetting(DifficultyLevel.l2),
+      );
+      expect(config.answerMode, AnswerMode.estimation);
+      expect(config.presetKind, PresetKind.all);
+
+      // Home's Mixed session is the same quick start.
+      appRouter.go(AppRoutes.homePath);
+      await tester.pumpAndSettle();
+      expect(find.text('20 questions · fixed · L2'), findsOneWidget);
+      await tester.tap(find.text('Mixed session'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mixed Categories (Fixed)'), findsOneWidget);
+    });
+  });
+
+  group('quick starts open real sessions (feature 003 US7 scenarios 2, 6)', () {
+    Future<int> sessions(WidgetTester tester) async =>
+        (await tester.runAsync(() => SessionRepository(db).countAll()))!;
+
+    testWidgets('Mixed session opens "Mixed Categories (Timed)" and records '
+        'it', (tester) async {
+      await onPractice(tester, () async {
+        final before = await sessions(tester);
+        await tester.tap(find.byIcon(Icons.play_arrow_rounded).first);
+        await tester.pumpAndSettle();
+        expect(find.byType(QuestionScreen), findsOneWidget);
+        expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
+        expect(await sessions(tester), before + 1);
+      });
+    });
+
+    testWidgets('Weak spots opens a session on its content categories, with '
+        'no warning, and records it', (tester) async {
+      await onPractice(tester, () async {
+        final before = await sessions(tester);
+        // Seeded weakest: Growth & CAGR, Margins & Breakeven, Estimation.
+        await tester.tap(find.text('Weakest categories'));
+        await tester.pumpAndSettle();
+        expect(find.byType(QuestionScreen), findsOneWidget);
+        expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
+        expect(find.text('Question answering is coming soon'), findsNothing);
+        expect(await sessions(tester), before + 1);
+      });
+    });
+
+    testWidgets('Weak spots whose categories all lack questions shows coming '
+        'soon and records nothing (FR-004)', (tester) async {
+      // Perfect accuracy takes the three content categories out of the
+      // weakest three: Estimation, Division & Ratios and Fractions to %.
+      await tester.runAsync(
+        () =>
+            (db.update(db.categories)..where(
+                  (c) => c.id.isIn([
+                    'percentages',
+                    'growth_cagr',
+                    'margins_breakeven',
+                  ]),
+                ))
+                .write(const CategoriesCompanion(accuracy: Value(100))),
+      );
+      await onPractice(tester, () async {
+        final before = await sessions(tester);
+        await tester.tap(find.text('Weakest categories'));
+        await tester.pumpAndSettle();
+        expect(find.text('Question answering is coming soon'), findsOneWidget);
+        expect(find.byType(QuestionScreen), findsNothing);
+        expect(await sessions(tester), before);
+        await tester.tap(find.text('Got it'));
+        await tester.pumpAndSettle();
+      });
+    });
+  });
+
   testWidgets('long names stay on one line inside the card (edge case '
       '"long category names")', (tester) async {
     await onPractice(tester, () async {
       for (final name in ['Margins & Breakeven', 'Division & Ratios']) {
         final text = find.text(name);
         final textRect = tester.getRect(text);
-        final cardRect = tester.getRect(find.widgetWithText(CategoryCard, name));
+        final cardRect = tester.getRect(
+          find.widgetWithText(CategoryCard, name),
+        );
         expect(textRect.left, greaterThanOrEqualTo(cardRect.left));
         expect(textRect.right, lessThanOrEqualTo(cardRect.right));
         final painter = tester.renderObject<RenderParagraph>(text);

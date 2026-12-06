@@ -9,15 +9,20 @@ part 'app_database.g.dart';
 
 /// The single local SQLite database (Constitution II). Only files under
 /// `lib/data/` may import this.
-@DriftDatabase(tables: [Categories, Sessions, QuestionAttempts])
+@DriftDatabase(tables: [Categories, Sessions, QuestionAttempts, QuickStarts])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
+  /// 1: categories, sessions, question attempts. 2: quick start settings
+  /// (2026-12-01).
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(quickStarts);
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
