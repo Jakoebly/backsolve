@@ -196,7 +196,7 @@ void main() {
 
       appRouter.go(AppRoutes.practicePath);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Weakest categories'));
+      await tester.tap(find.text('Weak spots'));
       await tester.pumpAndSettle();
       expect(find.byType(QuestionScreen), findsOneWidget);
       expect(find.text('Question answering is coming soon'), findsNothing);
@@ -256,7 +256,7 @@ void main() {
       final before = await sessionCount(tester);
       await tester.tap(find.text('Practice'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Weakest categories'));
+      await tester.tap(find.text('Weak spots'));
       await tester.pumpAndSettle();
       expect(find.text('Question answering is coming soon'), findsOneWidget);
       expect(find.byType(QuestionScreen), findsNothing);

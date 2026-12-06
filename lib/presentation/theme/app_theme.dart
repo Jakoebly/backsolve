@@ -20,7 +20,8 @@ abstract final class AppColors {
   /// White at 85 % opacity: "60 seconds · adaptive · L4" on the teal card.
   static const Color onPrimarySubtle = Color(0xD9FFFFFF);
 
-  /// Settings chip on a teal card (= white 20 % over primary).
+  /// The icon tile on Practice's teal quick start card (= white 20 % over
+  /// primary).
   static const Color onPrimaryChip = Color(0xFF33959B);
 
   /// Play circle on a teal card (= white 22 % over primary).
@@ -35,13 +36,14 @@ abstract final class AppColors {
   /// Feature 002, contracts/theme-tokens.md.
   static const Color mutedTeal = Color(0xFF6BB2B6);
 
-  /// Screen background; also the Level/time badge fill.
+  /// Screen background.
   static const Color background = Color(0xFFF7F8FA);
 
   /// Cards, nav bar, selected segment.
   static const Color surface = Color(0xFFFFFFFF);
 
-  /// Chip on a white card, custom-session icon circle, play circle on white.
+  /// The icon tile, play circle and footer strip on Practice's white quick
+  /// start card.
   static const Color surfaceMuted = Color(0xFFF2F4F7);
 
   /// Difficulty and Answers control track.
@@ -63,7 +65,7 @@ abstract final class AppColors {
   static const Color barMuted = Color(0xFFCFE0E6);
 
   /// Titles, stat values, speed dots, legend dot, selected segment text,
-  /// chip text on white.
+  /// footer summary on white.
   static const Color ink = Color(0xFF14171C);
 
   /// Section labels, tagline, subtitles, helper text, week labels.
@@ -146,10 +148,10 @@ abstract final class AppOpacity {
 
 /// Spacing scale in dp (theme-tokens.md §2).
 abstract final class AppSpacing {
-  /// Value ↔ delta gap in tiles, badge inner gap.
+  /// Value ↔ delta gap in tiles.
   static const double xxs = 4;
 
-  /// Session-type card gap, badge row gap, chart bar gap.
+  /// Session-type card gap, chart bar gap, Practice tile gap.
   static const double xs = 8;
 
   /// Stacked card gap, grid gap, section label → content, helper top margin.
@@ -166,9 +168,6 @@ abstract final class AppSpacing {
 
   /// Bottom padding above the Start button / nav bar.
   static const double xxl = 32;
-
-  /// Horizontal padding inside a settings chip.
-  static const double chipHorizontal = 10;
 }
 
 /// Element sizes in dp (theme-tokens.md §3).
@@ -193,7 +192,6 @@ abstract final class AppSizes {
 
   /// Play glyph inside [playCircleSm] (triangle ≈ 15 px tall in practice.png).
   static const double playIconSm = 20;
-  static const double customIconCircle = 32;
   static const double backButton = 32;
   static const double radio = 18;
   static const double radioRing = 2;
@@ -203,8 +201,6 @@ abstract final class AppSizes {
   static const double navBarHeight = 58;
   static const double navPillWidth = 106;
   static const double navPillHeight = 48;
-  static const double chipHeight = 24;
-  static const double badgeHeight = 20;
   static const double chartBarWidth = 30;
 
   /// First grid line → bar base.
@@ -216,32 +212,18 @@ abstract final class AppSizes {
   static const double speedDotRing = 2;
   static const double legendSwatch = 8;
 
-  /// Level/time badge glyphs.
+  /// Category picker glyphs.
   static const double iconXs = 12;
 
-  /// Settings chip tune glyph.
+  /// The tune glyph in a Practice quick start footer strip.
   static const double iconChip = 14;
 
-  /// Bolt / shuffle / target / checklist glyphs.
+  /// Bolt overline glyph, Multiple categories tune glyph, footer chevrons,
+  /// back arrow.
   static const double iconSm = 16;
   static const double iconNav = 22;
   static const double cardBorderWidth = 1;
   static const double selectedCardBorderWidth = 2;
-
-  /// The Custom session row's dashed outline (practice.png: 3 px dashes
-  /// with 2 px gaps).
-  static const double dashLength = 3;
-  static const double dashGap = 2;
-
-  /// The height of the Practice category cards. practice.png measures 80 px
-  /// (border to border) → 67 dp; raised a little on request. A minimum: a
-  /// card grows when its text needs more room (large fonts).
-  static const double categoryCardHeight = 74;
-
-  /// The height of the Practice "Custom session" row. Its content (the
-  /// `customIconCircle` plus padding) measures 49 dp; raised with the cards
-  /// so the section keeps its rhythm. Also a minimum.
-  static const double customSessionRowHeight = 56;
 
   /// home.png bar base → W-label row ≈ 35 px.
   static const double chartLabelReserve = 28;
@@ -345,17 +327,17 @@ abstract final class AppSizes {
 
 /// Corner radii in dp (theme-tokens.md §4) plus ready-made [BorderRadius]es.
 abstract final class AppRadius {
-  /// Chart card, quick start cards, Weak Spots card, nav bar, nav pill.
+  /// Chart card, Home's quick start card, Practice tiles, nav bar, nav pill.
   static const double lg = 18;
 
-  /// Stat tiles, sessions block, category cards, custom session row,
-  /// session-type cards, Start button, app icon.
+  /// Stat tiles, sessions block, Practice quick start cards, session-type
+  /// cards, Start button, app icon.
   static const double md = 14;
 
-  /// Chips, segment thumb, back button.
+  /// Answer pills, segment thumb, back button.
   static const double sm = 8;
 
-  /// Level/time badges, accuracy bar tops, legend square.
+  /// Accuracy bar tops, legend square.
   static const double xs = 4;
 
   /// Difficulty and Answers tracks.
@@ -431,7 +413,7 @@ abstract final class AppTextStyles {
     color: AppColors.ink,
   );
 
-  /// Category card names.
+  /// Practice tile labels: category names and Multiple categories.
   static const TextStyle categoryName = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w600,
@@ -442,14 +424,6 @@ abstract final class AppTextStyles {
   /// Session-type card titles.
   static const TextStyle optionTitle = TextStyle(
     fontSize: 16,
-    fontWeight: FontWeight.w600,
-    height: 1.0,
-    color: AppColors.ink,
-  );
-
-  /// "Custom session" row title.
-  static const TextStyle optionTitleCompact = TextStyle(
-    fontSize: 15,
     fontWeight: FontWeight.w600,
     height: 1.0,
     color: AppColors.ink,
@@ -504,17 +478,10 @@ abstract final class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
-  /// Settings chips (recolour with [AppColors.onPrimary] on teal).
+  /// The settings summary in a Practice quick start footer strip (recolour
+  /// with [AppColors.onPrimary] on teal).
   static const TextStyle chip = TextStyle(
     fontSize: 12,
-    fontWeight: FontWeight.w600,
-    height: 1.0,
-    color: AppColors.ink,
-  );
-
-  /// Category badges.
-  static const TextStyle badge = TextStyle(
-    fontSize: 11,
     fontWeight: FontWeight.w600,
     height: 1.0,
     color: AppColors.ink,

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// An uppercase section header or in-card overline ("LAST 8 WEEKS",
-/// "QUICK START", "CATEGORIES", "SESSION TYPE", "ACCURACY", …) in
+/// "QUICK START", "PICK CATEGORIES", "SESSION TYPE", "ACCURACY", …) in
 /// `sectionLabel` style with [spacing] (default `sm`) below it.
 ///
 /// [color] recolours it (e.g. `onPrimarySubtle` on a teal card); [icon]
