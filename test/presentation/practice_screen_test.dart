@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:backsolve/app.dart';
@@ -6,6 +7,7 @@ import 'package:backsolve/data/seed/seeder.dart';
 import 'package:backsolve/presentation/navigation/app_router.dart';
 import 'package:backsolve/presentation/navigation/app_routes.dart';
 import 'package:backsolve/presentation/navigation/session_route_params.dart';
+import 'package:backsolve/presentation/providers/category_providers.dart';
 import 'package:backsolve/presentation/providers/database_providers.dart';
 import 'package:backsolve/presentation/providers/session_preset_provider.dart';
 import 'package:backsolve/presentation/providers/session_runtime_providers.dart';
@@ -13,7 +15,6 @@ import 'package:backsolve/presentation/screens/practice/practice_screen.dart';
 import 'package:backsolve/presentation/screens/session/question_screen.dart';
 import 'package:backsolve/presentation/screens/session_setup/session_setup_screen.dart';
 import 'package:backsolve/presentation/theme/app_theme.dart';
-import 'package:backsolve/presentation/widgets/custom_session_row.dart';
 import 'package:backsolve/data/repositories/session_repository.dart';
 import 'package:backsolve/presentation/widgets/play_button.dart';
 import 'package:backsolve/presentation/widgets/practice_quick_start_card.dart';
@@ -137,6 +138,11 @@ void main() {
         widget.label == name,
   );
 
+  /// The full-width Multiple categories tile.
+  final multipleTile = find.byWidgetPredicate(
+    (widget) => widget is PracticeTile && widget.leadingIcon == Icons.tune,
+  );
+
   /// Adds a category row after the seeded ones (outside the fake-async
   /// zone, where a direct database await would hang).
   Future<void> addCategory(
@@ -160,8 +166,10 @@ void main() {
         ),
   );
 
-  testWidgets('shows the title and the CATEGORIES section as in practice.png '
-      '(FR-012, FR-015, US2 scenarios 1–2)', (tester) async {
+  testWidgets('shows the title and the PICK CATEGORIES section as in '
+      'practice.png (FR-014, FR-017–FR-019, US3 scenarios 1–2)', (
+    tester,
+  ) async {
     await onPractice(tester, () async {
       expect(find.text('Practice'), findsNWidgets(2), reason: 'title + tab');
       expect(
@@ -172,23 +180,40 @@ void main() {
       expect(find.text('Backsolve'), findsNothing);
 
       expect(find.text('PICK CATEGORIES'), findsOneWidget);
-      expect(find.byType(CustomSessionRow), findsOneWidget);
-      expect(find.text('Custom session'), findsOneWidget);
-      expect(find.text('Pick the categories to include'), findsOneWidget);
-      expect(find.byIcon(Icons.checklist_rounded), findsOneWidget);
-      // Scoped to the row: the quick start chips carry a chevron too.
-      expect(
-        find.descendant(
-          of: find.byType(CustomSessionRow),
-          matching: find.byIcon(Icons.chevron_right),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('CATEGORIES'), findsNothing);
+      expect(find.text('Custom session'), findsNothing);
+      expect(find.text('Pick the categories to include'), findsNothing);
+      expect(find.byIcon(Icons.checklist_rounded), findsNothing);
 
-      // The row comes before the grid.
-      final row = tester.getRect(find.byType(CustomSessionRow));
-      final firstCard = tester.getRect(categoryTiles.first);
-      expect(firstCard.top, greaterThan(row.bottom));
+      // Nothing between the label and the first row.
+      final label = tester.getRect(find.text('PICK CATEGORIES'));
+      final first = tester.getRect(categoryTiles.first);
+      expect(first.top, label.bottom + AppSpacing.xs);
+
+      // The divider, then Multiple categories, below the grid.
+      await tester.ensureVisible(multipleTile);
+      await tester.pumpAndSettle();
+      final or = tester.getRect(find.text('or'));
+      final lastCategory = tester.getRect(categoryTiles.last);
+      expect(or.top, greaterThan(lastCategory.bottom));
+      final multiple = tester.getRect(multipleTile);
+      expect(multiple.top, greaterThan(or.bottom));
+      final grid = tester
+          .getRect(categoryTiles.at(0))
+          .expandToInclude(tester.getRect(categoryTiles.at(1)));
+      expect(multiple.left, grid.left, reason: 'full content width');
+      expect(multiple.right, grid.right, reason: 'full content width');
+
+      Finder inMultiple(Finder finder) =>
+          find.descendant(of: multipleTile, matching: finder);
+      expect(inMultiple(find.byIcon(Icons.tune)), findsOneWidget);
+      expect(inMultiple(find.text('Multiple categories')), findsOneWidget);
+      expect(inMultiple(find.byIcon(Icons.chevron_right)), findsOneWidget);
+      expect(
+        inMultiple(find.byType(Text)),
+        findsOneWidget,
+        reason: 'no subtitle',
+      );
     });
   });
 
@@ -420,10 +445,12 @@ void main() {
     });
   });
 
-  testWidgets('the Custom session row opens Session Setup in custom mode '
-      '(FR-018)', (tester) async {
+  testWidgets('Multiple categories opens Session Setup in custom mode '
+      '(FR-004, US3 scenario 4)', (tester) async {
     await onPractice(tester, () async {
-      await tester.tap(find.byType(CustomSessionRow));
+      await tester.ensureVisible(find.text('Multiple categories'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Multiple categories'));
       await tester.pumpAndSettle();
       expect(find.byType(SessionSetupScreen), findsOneWidget);
       expect(find.text('Custom session'), findsOneWidget);
@@ -745,6 +772,85 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 1));
+    });
+  });
+
+  group('Multiple categories', () {
+    testWidgets('Multiple categories opens custom mode from its left icon and '
+        'its chevron', (tester) async {
+      await onPractice(tester, () async {
+        final before = await sessions(tester);
+        for (final icon in [Icons.tune, Icons.chevron_right]) {
+          final target = find.descendant(
+            of: multipleTile,
+            matching: find.byIcon(icon),
+          );
+          await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+          expect(
+            find.byType(SessionSetupScreen),
+            findsOneWidget,
+            reason: '$icon',
+          );
+          expect(appRouter.state.uri.queryParameters, {
+            SessionSetupParams.mode: 'custom',
+          }, reason: '$icon');
+          expect(await sessions(tester), before, reason: '$icon');
+
+          await tester.tap(find.byType(SetupBackButton));
+          await tester.pumpAndSettle();
+          expect(find.byType(PracticeScreen), findsOneWidget);
+        }
+      });
+    });
+
+    testWidgets('with eight categories every tile, Multiple categories '
+        'included, has one height', (tester) async {
+      await onPractice(tester, () async {
+        final tiles = find.byType(PracticeTile);
+        expect(tiles, findsNWidgets(9));
+        final heights = [
+          for (var i = 0; i < 9; i++) tester.getSize(tiles.at(i)).height,
+        ];
+        expect(
+          heights.reduce(max) - heights.reduce(min),
+          0,
+          reason: '$heights',
+        );
+        final multiple = tester.getRect(multipleTile);
+        expect(multiple.left, tester.getRect(categoryTiles.at(0)).left);
+        expect(multiple.right, tester.getRect(categoryTiles.at(1)).right);
+      });
+    });
+
+    testWidgets('while the categories load, the section keeps its shape and '
+        'Multiple categories still works', (tester) async {
+      await onPractice(
+        tester,
+        () async {
+          expect(categoryTiles, findsNothing);
+          expect(find.byType(CircularProgressIndicator), findsNothing);
+          final label = tester.getRect(find.text('PICK CATEGORIES'));
+          final or = tester.getRect(find.text('or'));
+          final multiple = tester.getRect(find.text('Multiple categories'));
+          expect(or.top, greaterThan(label.bottom));
+          expect(multiple.top, greaterThan(or.bottom));
+
+          await tester.tap(find.text('Multiple categories'));
+          await tester.pumpAndSettle();
+          expect(find.byType(SessionSetupScreen), findsOneWidget);
+          expect(appRouter.state.uri.queryParameters, {
+            SessionSetupParams.mode: 'custom',
+          });
+        },
+        overrides: [
+          categoriesProvider.overrideWith(
+            (ref) => StreamController<List<Category>>().stream,
+          ),
+        ],
+      );
     });
   });
 }

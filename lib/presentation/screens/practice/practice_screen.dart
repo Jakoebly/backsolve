@@ -9,16 +9,16 @@ import '../../providers/session_preset_provider.dart';
 import '../../providers/session_launcher.dart';
 import '../../providers/session_providers.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/custom_session_row.dart';
 import '../../widgets/practice_quick_start_card.dart';
 import '../../widgets/practice_tile.dart';
 import '../../widgets/section_label.dart';
 
 /// Practice (`docs/mockups_screens/practice.png`, FR-012, FR-015–FR-018):
 /// the title, the QUICK START section — the Mixed session and Weak spots
-/// cards — and the PICK CATEGORIES section — the Custom session row
-/// followed by the two-column grid of every stored category in display
-/// order. Each entry opens Session Setup through the route table (FR-018).
+/// cards — and the PICK CATEGORIES section — the two-column grid of every
+/// stored category in display order, an "or" divider and the Multiple
+/// categories tile. Each entry opens Session Setup through the route table
+/// (FR-018).
 ///
 /// Unlike Home this screen **scrolls**, and its tiles always keep the sizes
 /// measured from the mockup. Fitting everything at once was built and then
@@ -75,13 +75,7 @@ class PracticeScreen extends ConsumerWidget {
               teal: false,
             ),
             const SizedBox(height: AppSpacing.xl),
-            const SectionLabel('Pick categories'),
-            CustomSessionRow(
-              onTap: () => openSessionSetup(context, {
-                SessionSetupParams.mode: PresetKind.custom.name,
-              }),
-            ),
-            const SizedBox(height: AppSpacing.sm),
+            const SectionLabel('Pick categories', spacing: AppSpacing.xs),
             _PickCategories(categories: categories),
           ],
         ),
@@ -155,15 +149,18 @@ class _QuickStart extends ConsumerWidget {
   }
 }
 
-/// The Pick categories grid: every stored category in display order, two
-/// per row, each a name-only [PracticeTile] that opens Session Setup for
-/// that category.
+/// The Pick categories section below its label: every stored category in
+/// display order, two per row, each a name-only [PracticeTile] that opens
+/// Session Setup for that category; then an "or" divider and the
+/// full-width Multiple categories tile, which opens it in custom mode.
 ///
-/// Every tile gets the same height H from [PracticeTile.sharedHeight],
-/// measured from the real names at the real column width, so the rows stay
-/// equal when a name wraps or the text is large. A lone last tile keeps its
-/// column width. With no categories (still loading) there are no rows: no
-/// spinner and no message.
+/// Every tile, Multiple categories included, gets the same height H from
+/// [PracticeTile.sharedHeight], measured from the real labels at the real
+/// widths, so the rows and the bottom tile stay equal when a name wraps or
+/// the text is large. A lone last tile keeps its column width. With no
+/// categories (still loading) there are no rows, no spinner and no message:
+/// the divider and Multiple categories follow the label directly and still
+/// work.
 class _PickCategories extends StatelessWidget {
   const _PickCategories({required this.categories});
 
@@ -207,9 +204,45 @@ class _PickCategories extends StatelessWidget {
                 ],
               ),
             ],
+            if (categories.isNotEmpty) const SizedBox(height: AppSpacing.sm),
+            const _OrDivider(),
+            const SizedBox(height: AppSpacing.sm),
+            PracticeTile(
+              label: PracticeTile.multipleCategoriesLabel,
+              leadingIcon: Icons.tune,
+              height: height,
+              onTap: () => openSessionSetup(context, {
+                SessionSetupParams.mode: PresetKind.custom.name,
+              }),
+            ),
           ],
         );
       },
+    );
+  }
+}
+
+/// A thin `border` line on each side of a caption "or", as tall as the
+/// caption line box.
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    const line = Expanded(
+      child: ColoredBox(
+        color: AppColors.border,
+        child: SizedBox(height: AppSizes.cardBorderWidth),
+      ),
+    );
+    return const Row(
+      children: [
+        line,
+        SizedBox(width: AppSpacing.xs),
+        Text('or', style: AppTextStyles.caption),
+        SizedBox(width: AppSpacing.xs),
+        line,
+      ],
     );
   }
 }
