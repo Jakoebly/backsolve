@@ -26,6 +26,10 @@ abstract final class AppColors {
   /// Play circle on a teal card (= white 22 % over primary).
   static const Color onPrimaryCircle = Color(0xFF38989D);
 
+  /// The footer strip of Practice's teal quick start card (feature 004):
+  /// #00656B sampled from `practice.png` (= black 18 % over [primary]).
+  static const Color primaryFooter = Color(0xFF00656B);
+
   /// Bottom-right square of the brand mark: white at 42 % (107/255) over
   /// [primary], exactly as measured in the opaque master (#6BB2B6).
   /// Feature 002, contracts/theme-tokens.md.
@@ -310,6 +314,33 @@ abstract final class AppSizes {
   /// "Keep practicing" and "End session" (59 px → 49.2 dp in
   /// `question_end_session.png`).
   static const double sheetButtonHeight = 48;
+
+  // Practice (feature 004 theme-tokens.md §1), measured at 1.67 px/dp in
+  // docs/mockups_screens/practice.png (603 × 1333 px inner screen).
+
+  /// The minimum height of a Practice quick start card's upper part
+  /// (95 px → 56.9 dp: 12 + 33 + 12).
+  static const double quickStartHeaderHeight = 56;
+
+  /// The minimum height of a Practice quick start card's footer strip
+  /// (57 px → 34.1 dp); kept while the summary is still empty.
+  static const double quickStartFooterHeight = 34;
+
+  /// The rounded square behind the shuffle / target glyph (55 px → 33 dp).
+  static const double quickStartIconTile = 32;
+
+  /// The shuffle / target glyph inside [quickStartIconTile] (glyphs of 12
+  /// and 15 dp → an 18 dp icon box).
+  static const double quickStartIconGlyph = 18;
+
+  /// The minimum shared height of every Practice category tile and the
+  /// Multiple categories tile (90.5 px → 54.2 dp, budgeted to 52 so the
+  /// screen fits a Galaxy S23, feature 004 research R-03).
+  static const double practiceTileHeight = 52;
+
+  /// The teal chevron on the Practice tiles (glyph 10 × 16 px → 6 × 9.6 dp
+  /// → a 20 dp icon box).
+  static const double iconChevron = 20;
 }
 
 /// Corner radii in dp (theme-tokens.md §4) plus ready-made [BorderRadius]es.
@@ -333,6 +364,10 @@ abstract final class AppRadius {
   /// Keypad keys (12–13 px → 10 dp in `question_fixed.png`).
   static const double key = 10;
 
+  /// The icon tile of Practice's quick start cards (corner ≈ 16–17 px at
+  /// 1.67 px/dp → 10 dp in `practice.png`).
+  static const double iconTile = 10;
+
   /// Play circles, radio, speed dot.
   static const double full = 999;
 
@@ -342,6 +377,9 @@ abstract final class AppRadius {
   static const BorderRadius xsAll = BorderRadius.all(Radius.circular(xs));
   static const BorderRadius trackAll = BorderRadius.all(Radius.circular(track));
   static const BorderRadius keyAll = BorderRadius.all(Radius.circular(key));
+  static const BorderRadius iconTileAll = BorderRadius.all(
+    Radius.circular(iconTile),
+  );
   static const BorderRadius fullAll = BorderRadius.all(Radius.circular(full));
 
   /// Modal sheet: rounded top corners only.

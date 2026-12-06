@@ -11,9 +11,8 @@ import '../../providers/session_providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/category_card.dart';
 import '../../widgets/custom_session_row.dart';
-import '../../widgets/quick_start_card.dart';
+import '../../widgets/practice_quick_start_card.dart';
 import '../../widgets/section_label.dart';
-import '../../widgets/settings_chip.dart';
 
 /// Practice (`docs/mockups_screens/practice.png`, FR-012, FR-015–FR-018):
 /// the title, the QUICK START section — the Mixed session and Weak spots
@@ -62,17 +61,17 @@ class PracticeScreen extends ConsumerWidget {
             // practice.png: the shuffle glyph on teal, the bullseye on white.
             const _QuickStart(
               kind: PresetKind.all,
-              overline: 'Mixed session',
-              overlineIcon: Icons.shuffle,
-              title: 'All categories',
+              title: 'Mixed session',
+              subtitle: 'All categories',
+              icon: Icons.shuffle,
               teal: true,
             ),
             const SizedBox(height: AppSpacing.sm),
             const _QuickStart(
               kind: PresetKind.weakest,
-              overline: 'Weak spots',
-              overlineIcon: Icons.adjust,
-              title: 'Weakest categories',
+              title: 'Weak spots',
+              subtitle: 'Your weakest categories',
+              icon: Icons.adjust,
               teal: false,
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -110,32 +109,32 @@ void openSessionSetup(BuildContext context, Map<String, String> params) {
   context.pushNamed(AppRoutes.sessionSetup, queryParameters: params);
 }
 
-/// One quick start card (FR-012–FR-014): a tap anywhere on the card starts
-/// a session with its saved settings straight away; the settings chip,
-/// which shows those settings, opens Session Setup to change and save them
-/// (user request, 2026-12-01). The Mixed session settings are also Home's.
+/// One quick start card: a tap anywhere on the card, or on its play
+/// circle, starts a session with its saved settings straight away; the
+/// footer strip, which shows those settings, opens Session Setup to change
+/// and save them. The Mixed session settings are also Home's.
 ///
-/// While the preset is loading the card keeps its shape — an empty chip and
-/// an inert play control — rather than replacing the section with a spinner
-/// (SC-001).
+/// While the preset is loading the card keeps its shape, with an empty
+/// footer, and nothing on it reacts: the card, the play circle and the
+/// strip are all inert until the settings are known.
 class _QuickStart extends ConsumerWidget {
   const _QuickStart({
     required this.kind,
-    required this.overline,
-    required this.overlineIcon,
     required this.title,
+    required this.subtitle,
+    required this.icon,
     required this.teal,
   });
 
   final PresetKind kind;
-  final String overline;
-  final IconData overlineIcon;
   final String title;
+  final String subtitle;
+  final IconData icon;
   final bool teal;
 
   /// Records the session and opens the question screen on it, or shows
   /// "coming soon" with nothing recorded when none of the preset's
-  /// categories has questions yet (feature 003 FR-004, FR-006).
+  /// categories has questions yet.
   Future<void> _start(
     BuildContext context,
     WidgetRef ref,
@@ -153,22 +152,19 @@ class _QuickStart extends ConsumerWidget {
         .watch(sessionPresetProvider((kind: kind, categoryId: null)))
         .value;
     final config = preset?.defaultConfig;
+    final ready = preset != null && config != null;
 
-    return QuickStartCard(
-      overline: overline,
-      overlineIcon: overlineIcon,
+    return PracticeQuickStartCard(
       title: title,
+      subtitle: subtitle,
+      icon: icon,
       teal: teal,
-      chip: SettingsChip(
-        label: config == null ? '' : settingsChip(config),
-        onTeal: teal,
-        onTap: () =>
-            openSessionSetup(context, {SessionSetupParams.mode: kind.name}),
-      ),
-      playSize: AppSizes.playCircleSm,
-      onPlay: preset == null || config == null
-          ? null
-          : () => _start(context, ref, preset),
+      summary: config == null ? '' : settingsChip(config),
+      onStart: ready ? () => _start(context, ref, preset) : null,
+      onEditSettings: ready
+          ? () =>
+                openSessionSetup(context, {SessionSetupParams.mode: kind.name})
+          : null,
     );
   }
 }

@@ -7,6 +7,7 @@ import 'package:backsolve/presentation/navigation/app_router.dart';
 import 'package:backsolve/presentation/navigation/app_routes.dart';
 import 'package:backsolve/presentation/navigation/session_route_params.dart';
 import 'package:backsolve/presentation/providers/database_providers.dart';
+import 'package:backsolve/presentation/providers/session_preset_provider.dart';
 import 'package:backsolve/presentation/providers/session_runtime_providers.dart';
 import 'package:backsolve/presentation/screens/practice/practice_screen.dart';
 import 'package:backsolve/presentation/screens/session/question_screen.dart';
@@ -15,7 +16,8 @@ import 'package:backsolve/presentation/theme/app_theme.dart';
 import 'package:backsolve/presentation/widgets/category_card.dart';
 import 'package:backsolve/presentation/widgets/custom_session_row.dart';
 import 'package:backsolve/data/repositories/session_repository.dart';
-import 'package:backsolve/presentation/widgets/settings_chip.dart';
+import 'package:backsolve/presentation/widgets/play_button.dart';
+import 'package:backsolve/presentation/widgets/practice_quick_start_card.dart';
 import 'package:backsolve/presentation/widgets/setup_back_button.dart';
 import 'package:backsolve_domain/backsolve_domain.dart';
 import 'package:drift/drift.dart' show Value;
@@ -23,6 +25,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_monotonic_clock.dart';
@@ -56,10 +59,14 @@ void main() {
   /// Pumps the app, switches to Practice, runs [body], then returns the
   /// shared router to Home and disposes the tree with one more pump so
   /// drift's stream-cleanup timer fires inside the test zone.
+  ///
+  /// [overrides] are added to the usual ones, e.g. to hold a provider in
+  /// its loading state.
   Future<void> onPractice(
     WidgetTester tester,
-    Future<void> Function() body,
-  ) async {
+    Future<void> Function() body, {
+    List<Override> overrides = const [],
+  }) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -71,6 +78,7 @@ void main() {
           randomProvider.overrideWithValue(Random(42)),
           monotonicClockProvider.overrideWithValue(FakeMonotonicClock().now),
           answerFeedbackProvider.overrideWithValue(RecordingAnswerFeedback()),
+          ...overrides,
         ],
         child: const BacksolveApp(),
       ),
@@ -97,6 +105,25 @@ void main() {
         widget.decoration is BoxDecoration &&
         (widget.decoration! as BoxDecoration).color == AppColors.navActivePill,
   );
+
+  /// The session records stored so far.
+  Future<int> sessions(WidgetTester tester) async =>
+      (await tester.runAsync(() => SessionRepository(db).countAll()))!;
+
+  /// The quick start card titled [title].
+  Finder quickStart(String title) =>
+      find.widgetWithText(PracticeQuickStartCard, title);
+
+  /// The footer strip of the quick start card titled [title], found by its
+  /// semantics label.
+  Finder strip(String title) => find.byWidgetPredicate(
+    (widget) =>
+        widget is Semantics && widget.properties.label == '$title settings',
+  );
+
+  /// The play circle of the quick start card titled [title].
+  Finder playOf(String title) =>
+      find.descendant(of: quickStart(title), matching: find.byType(PlayButton));
 
   testWidgets('shows the title and the CATEGORIES section as in practice.png '
       '(FR-012, FR-015, US2 scenarios 1–2)', (tester) async {
@@ -214,48 +241,52 @@ void main() {
     });
   });
 
-  testWidgets('the whole quick start card starts a session, while its chip '
-      'opens Session Setup instead (user request, 2026-09-24)', (tester) async {
+  testWidgets('the whole quick start card starts a session, while its footer '
+      'strip opens Session Setup instead', (tester) async {
     await onPractice(tester, () async {
-      Future<int> sessions() async =>
-          (await tester.runAsync(() => SessionRepository(db).countAll()))!;
-      final before = await sessions();
+      final before = await sessions(tester);
 
-      // Anywhere on the card except the chip starts the session.
-      await tester.tap(find.text('All categories'));
+      // Anywhere on the card outside the strip starts the session.
+      await tester.tap(find.text('Mixed session'));
       await tester.pumpAndSettle();
       expect(find.byType(QuestionScreen), findsOneWidget);
-      expect(await sessions(), before + 1);
-      // Back to Practice for the chip (the end-session flow is covered by
+      expect(await sessions(tester), before + 1);
+      // Back to Practice for the strip (the end-session flow is covered by
       // end_session_sheet_test.dart).
       appRouter.go(AppRoutes.practicePath);
       await tester.pumpAndSettle();
 
-      // The chip sits deeper in the tree, so it wins its own taps: it is
+      // The strip sits deeper in the tree, so it wins its own taps: it is
       // added to the gesture arena first and takes the sweep.
-      await tester.tap(find.byType(SettingsChip).first);
+      await tester.tap(strip('Mixed session'));
       await tester.pumpAndSettle();
       expect(find.text('SESSION TYPE'), findsOneWidget);
       expect(
-        await sessions(),
+        await sessions(tester),
         before + 1,
-        reason: 'the chip must not start a session',
+        reason: 'the strip must not start a session',
       );
     });
   });
 
-  testWidgets("the chip edits the card's settings: Save settings closes "
-      "Session Setup, the chip shows them, the card starts them, and Home's "
-      'Mixed session follows (user request, 2026-12-01)', (tester) async {
+  testWidgets("the footer strip edits the card's settings: Save settings "
+      'closes Session Setup, the strip shows them, the card starts them, and '
+      "Home's Mixed session follows", (tester) async {
     await onPractice(tester, () async {
-      String chip(int index) => tester
-          .widgetList<SettingsChip>(find.byType(SettingsChip))
-          .elementAt(index)
-          .label;
-      expect(chip(0), 'Timed · Adaptive · Exact');
-      expect(chip(1), 'Timed · Adaptive · Exact');
+      String summary(String title) {
+        final card = tester.widget<PracticeQuickStartCard>(quickStart(title));
+        // The strip shows exactly the card's summary.
+        expect(
+          find.descendant(of: strip(title), matching: find.text(card.summary)),
+          findsOneWidget,
+        );
+        return card.summary;
+      }
 
-      await tester.tap(find.byType(SettingsChip).first);
+      expect(summary('Mixed session'), 'Timed · Adaptive · Exact');
+      expect(summary('Weak spots'), 'Timed · Adaptive · Exact');
+
+      await tester.tap(strip('Mixed session'));
       await tester.pumpAndSettle();
       expect(find.text('Save settings'), findsOneWidget);
       expect(find.text('Start session'), findsNothing);
@@ -269,10 +300,14 @@ void main() {
 
       expect(find.byType(SessionSetupScreen), findsNothing);
       expect(find.byType(PracticeScreen), findsOneWidget);
-      expect(chip(0), 'Fixed · L2 · Estimation');
-      expect(chip(1), 'Timed · Adaptive · Exact', reason: 'Weak spots apart');
+      expect(summary('Mixed session'), 'Fixed · L2 · Estimation');
+      expect(
+        summary('Weak spots'),
+        'Timed · Adaptive · Exact',
+        reason: 'Weak spots apart',
+      );
 
-      await tester.tap(find.text('All categories'));
+      await tester.tap(find.text('Mixed session'));
       await tester.pumpAndSettle();
       expect(find.text('Mixed Categories (Fixed)'), findsOneWidget);
       final config = SessionRouteParams.decode(
@@ -297,9 +332,6 @@ void main() {
   });
 
   group('quick starts open real sessions (feature 003 US7 scenarios 2, 6)', () {
-    Future<int> sessions(WidgetTester tester) async =>
-        (await tester.runAsync(() => SessionRepository(db).countAll()))!;
-
     testWidgets('Mixed session opens "Mixed Categories (Timed)" and records '
         'it', (tester) async {
       await onPractice(tester, () async {
@@ -317,7 +349,7 @@ void main() {
       await onPractice(tester, () async {
         final before = await sessions(tester);
         // Seeded weakest: Growth & CAGR, Margins & Breakeven, Estimation.
-        await tester.tap(find.text('Weakest categories'));
+        await tester.tap(find.text('Weak spots'));
         await tester.pumpAndSettle();
         expect(find.byType(QuestionScreen), findsOneWidget);
         expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
@@ -343,7 +375,7 @@ void main() {
       );
       await onPractice(tester, () async {
         final before = await sessions(tester);
-        await tester.tap(find.text('Weakest categories'));
+        await tester.tap(find.text('Weak spots'));
         await tester.pumpAndSettle();
         expect(find.text('Question answering is coming soon'), findsOneWidget);
         expect(find.byType(QuestionScreen), findsNothing);
@@ -402,6 +434,218 @@ void main() {
       expect(appRouter.state.uri.queryParameters, {
         SessionSetupParams.mode: 'custom',
       });
+    });
+  });
+
+  group('quick start tap targets', () {
+    testWidgets("each quick start card's body and play button start its "
+        'session', (tester) async {
+      Future<void> startFrom(
+        WidgetTester tester,
+        Finder target,
+        void Function() expectSession,
+      ) async {
+        await onPractice(tester, () async {
+          final before = await sessions(tester);
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+          expect(find.byType(QuestionScreen), findsOneWidget);
+          expectSession();
+          expect(await sessions(tester), before + 1);
+          // Leave the session the way the other quick start tests do.
+          appRouter.go(AppRoutes.practicePath);
+          await tester.pumpAndSettle();
+          expect(find.byType(PracticeScreen), findsOneWidget);
+        });
+      }
+
+      void mixed() =>
+          expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
+      void weak() {}
+
+      await startFrom(tester, find.text('Mixed session'), mixed);
+      await startFrom(tester, playOf('Mixed session'), mixed);
+      await startFrom(tester, find.text('Weak spots'), weak);
+      await startFrom(tester, playOf('Weak spots'), weak);
+    });
+
+    testWidgets('Weak spots with no content categories shows coming soon '
+        'from the body and from the play button', (tester) async {
+      // Perfect accuracy takes the three content categories out of the
+      // weakest three, as in the coming-soon test above.
+      await tester.runAsync(
+        () =>
+            (db.update(db.categories)..where(
+                  (c) => c.id.isIn([
+                    'percentages',
+                    'growth_cagr',
+                    'margins_breakeven',
+                  ]),
+                ))
+                .write(const CategoriesCompanion(accuracy: Value(100))),
+      );
+      await onPractice(tester, () async {
+        final before = await sessions(tester);
+        for (final target in [find.text('Weak spots'), playOf('Weak spots')]) {
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Question answering is coming soon'),
+            findsOneWidget,
+          );
+          expect(find.byType(QuestionScreen), findsNothing);
+          await tester.tap(find.text('Got it'));
+          await tester.pumpAndSettle();
+        }
+        expect(await sessions(tester), before);
+      });
+    });
+
+    testWidgets('each footer strip opens Session Setup in save mode for its '
+        'own preset, at its left edge, centre and chevron', (tester) async {
+      await onPractice(tester, () async {
+        final before = await sessions(tester);
+        for (final (title, mode) in [
+          ('Mixed session', 'all'),
+          ('Weak spots', 'weakest'),
+        ]) {
+          final rect = tester.getRect(strip(title));
+          final chevron = tester.getCenter(
+            find.descendant(
+              of: strip(title),
+              matching: find.byIcon(Icons.chevron_right),
+            ),
+          );
+          for (final point in [
+            rect.centerLeft + const Offset(4, 0),
+            rect.center,
+            chevron,
+          ]) {
+            await tester.tapAt(point);
+            await tester.pumpAndSettle();
+            final where = '$title at $point';
+            expect(
+              find.byType(SessionSetupScreen),
+              findsOneWidget,
+              reason: where,
+            );
+            expect(find.text('Save settings'), findsOneWidget, reason: where);
+            expect(find.text('Start session'), findsNothing, reason: where);
+            expect(appRouter.state.uri.queryParameters, {
+              SessionSetupParams.mode: mode,
+            }, reason: where);
+            expect(await sessions(tester), before, reason: where);
+
+            await tester.tap(find.byType(SetupBackButton));
+            await tester.pumpAndSettle();
+            expect(find.byType(PracticeScreen), findsOneWidget);
+          }
+        }
+      });
+    });
+
+    testWidgets('a tap 1 dp above the strip starts the session, 1 dp below '
+        'opens Session Setup; one tap never does both', (tester) async {
+      await onPractice(tester, () async {
+        final before = await sessions(tester);
+        final rect = tester.getRect(strip('Mixed session'));
+
+        await tester.tapAt(Offset(rect.center.dx, rect.top - 1));
+        await tester.pumpAndSettle();
+        expect(await sessions(tester), before + 1);
+        expect(find.byType(QuestionScreen), findsOneWidget);
+        expect(find.byType(SessionSetupScreen), findsNothing);
+
+        appRouter.go(AppRoutes.practicePath);
+        await tester.pumpAndSettle();
+
+        await tester.tapAt(Offset(rect.center.dx, rect.top + 1));
+        await tester.pumpAndSettle();
+        expect(await sessions(tester), before + 1, reason: 'no new record');
+        expect(find.byType(SessionSetupScreen), findsOneWidget);
+        expect(find.byType(QuestionScreen), findsNothing);
+      });
+    });
+
+    testWidgets('while the presets load, both cards keep their shape and '
+        'nothing reacts', (tester) async {
+      final loadingSizes = <String, Size>{};
+      await onPractice(
+        tester,
+        () async {
+          final before = await sessions(tester);
+          for (final title in ['Mixed session', 'Weak spots']) {
+            final card = tester.widget<PracticeQuickStartCard>(
+              quickStart(title),
+            );
+            expect(card.summary, '', reason: title);
+            expect(card.onStart, isNull, reason: title);
+            expect(card.onEditSettings, isNull, reason: title);
+            expect(
+              tester.getSize(strip(title)).height,
+              AppSizes.quickStartFooterHeight,
+              reason: title,
+            );
+            loadingSizes[title] = tester.getSize(quickStart(title));
+          }
+
+          for (final target in [
+            find.text('Mixed session'),
+            playOf('Mixed session'),
+            strip('Mixed session'),
+            find.text('Weak spots'),
+            playOf('Weak spots'),
+            strip('Weak spots'),
+          ]) {
+            await tester.tap(target, warnIfMissed: false);
+            await tester.pumpAndSettle();
+            expect(appRouter.state.uri.path, AppRoutes.practicePath);
+            expect(find.byType(SessionSetupScreen), findsNothing);
+            expect(find.byType(QuestionScreen), findsNothing);
+          }
+          expect(await sessions(tester), before);
+        },
+        overrides: [
+          sessionPresetProvider.overrideWith(
+            (ref, key) => const AsyncValue.loading(),
+          ),
+        ],
+      );
+
+      // A ready card with the same title and subtitle at the same width. Its
+      // summary is one short word: the test font wraps the real summaries,
+      // and a ready card rightly grows with its text.
+      for (final (title, subtitle, icon, teal) in [
+        ('Mixed session', 'All categories', Icons.shuffle, true),
+        ('Weak spots', 'Your weakest categories', Icons.adjust, false),
+      ]) {
+        final loading = loadingSizes[title]!;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildAppTheme(),
+            home: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: loading.width,
+                child: PracticeQuickStartCard(
+                  title: title,
+                  subtitle: subtitle,
+                  icon: icon,
+                  teal: teal,
+                  summary: 'Timed',
+                  onStart: () {},
+                  onEditSettings: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(
+          tester.getSize(find.byType(PracticeQuickStartCard)),
+          loading,
+          reason: title,
+        );
+      }
     });
   });
 }
