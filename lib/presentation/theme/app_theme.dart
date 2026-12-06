@@ -86,6 +86,11 @@ abstract final class AppColors {
   /// `question_submit_pressed.png`.
   static const Color primaryPressed = Color(0xFF00565C);
 
+  /// The auto-advance bar inside "Next question": the elapsed part of the
+  /// countdown, growing from the left over [primary] (sampled #005C62 from
+  /// the user's countdown mockups of 2026-12-01).
+  static const Color primaryCountdown = Color(0xFF005C62);
+
   /// "LEVEL 4" on the question card (`question_fixed.png`).
   static const Color levelLabel = Color(0xFF005C62);
 
@@ -362,9 +367,11 @@ abstract final class AppTextStyles {
     color: AppColors.ink,
   );
 
-  /// Session Setup title.
+  /// The title beside a back button: Session Setup and the question
+  /// screen's session title. 18 in the mockups; one step larger on request
+  /// (2026-12-01).
   static const TextStyle pageTitle = TextStyle(
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: FontWeight.w600,
     height: 1.0,
     color: AppColors.ink,
@@ -523,9 +530,10 @@ abstract final class AppTextStyles {
   // from cap or digit heights (≈ 0.71 em for Roboto) in
   // docs/mockups_screens/question_*.png and calibrated against [pageTitle].
 
-  /// The session type after the title: "(Fixed)" in `question_fixed.png`.
+  /// The session type after the title: "(Fixed)" in `question_fixed.png`;
+  /// the size follows [pageTitle].
   static const TextStyle pageTitleSuffix = TextStyle(
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: FontWeight.w500,
     height: 1.0,
     color: AppColors.textSecondary,
@@ -567,11 +575,13 @@ abstract final class AppTextStyles {
     color: AppColors.levelLabel,
   );
 
-  /// The question (line pitch 41.5 px → 34.6 dp ≈ 26 × 1.33 in
-  /// `question_fixed.png`).
+  /// The question. The mockups measure 26 (line pitch 41.5 px → 34.6 dp
+  /// ≈ 26 × 1.33 in `question_fixed.png`) in SemiBold; on trial since
+  /// 2026-12-01 (user request) one step smaller and one step thinner:
+  /// 24 in Medium. Revert to 26 / w600 if it does not stay.
   static const TextStyle questionText = TextStyle(
-    fontSize: 26,
-    fontWeight: FontWeight.w600,
+    fontSize: 24,
+    fontWeight: FontWeight.w500,
     height: 1.3,
     color: AppColors.ink,
   );

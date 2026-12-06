@@ -1,4 +1,5 @@
 import 'package:backsolve/data/database/app_database.dart';
+import 'package:backsolve/data/repositories/quick_start_repository.dart';
 import 'package:backsolve/data/repositories/session_repository.dart';
 import 'package:backsolve/data/seed/seeder.dart';
 import 'package:backsolve/presentation/providers/category_providers.dart';
@@ -36,6 +37,10 @@ void main() {
     // while waiting for the first value.
     container.listen(categoriesProvider, (_, _) {});
     await container.read(categoriesProvider.future);
+    // The Mixed session and Weak spots presets also wait for their saved
+    // settings (2026-12-01).
+    container.listen(quickStartSettingsProvider, (_, _) {});
+    await container.read(quickStartSettingsProvider.future);
   });
 
   tearDown(() async {
@@ -58,7 +63,9 @@ void main() {
 
   group('sessionPresetProvider (FR-019)', () {
     test('a category preset carries its name, id and level', () {
-      final preset = container.read(sessionPresetProvider(margins)).requireValue;
+      final preset = container
+          .read(sessionPresetProvider(margins))
+          .requireValue;
       expect(preset.kind, PresetKind.category);
       expect(preset.title, 'Margins & Breakeven');
       expect(preset.categoryIds, ['margins_breakeven']);
@@ -233,6 +240,70 @@ void main() {
       // controller from the preset again.
       await container.pump();
       expect(stateOf(margins).type, SessionType.timed);
+    });
+  });
+
+  group('quick start settings (user request, 2026-12-01)', () {
+    const weakest = (kind: PresetKind.weakest, categoryId: null);
+
+    /// Waits until drift has re-emitted the saved settings to the provider.
+    Future<void> savedAs(PresetKind kind, QuickStartSettings settings) async {
+      for (var i = 0; i < 20; i++) {
+        if (container.read(quickStartSettingsProvider).value?[kind] ==
+            settings) {
+          return;
+        }
+        await pumpEventQueue();
+      }
+      fail('the saved settings never reached quickStartSettingsProvider');
+    }
+
+    test('Mixed session pre-selects its saved settings and saves new ones; '
+        'its preset then starts with them', () async {
+      const saved = QuickStartSettings(
+        type: SessionType.open,
+        fixedLevel: DifficultyLevel.l5,
+        answerMode: AnswerMode.estimation,
+      );
+      await QuickStartRepository(db).save(PresetKind.all, saved);
+      await savedAs(PresetKind.all, saved);
+
+      final controller = controllerFor(all);
+      expect(controller.savesQuickStart, isTrue);
+      expect(stateOf(all).type, SessionType.open);
+      expect(stateOf(all).fixedLevel, DifficultyLevel.l5);
+      expect(stateOf(all).answerMode, AnswerMode.estimation);
+
+      controller
+        ..setType(SessionType.fixedSet)
+        ..setDifficulty(null);
+      await controller.saveQuickStart();
+      await savedAs(PresetKind.all, controller.quickStartSettings);
+      final preset = container.read(sessionPresetProvider(all)).requireValue;
+      expect(preset.defaultConfig!.type, SessionType.fixedSet);
+      expect(
+        preset.defaultConfig!.difficulty,
+        const AdaptiveDifficultySetting(DifficultyLevel.l4),
+        reason: 'adaptive follows the overall level, not a frozen one',
+      );
+      expect(preset.defaultConfig!.answerMode, AnswerMode.estimation);
+      expect(
+        container
+            .read(sessionPresetProvider(weakest))
+            .value
+            ?.defaultConfig
+            ?.type,
+        SessionType.timed,
+        reason: 'Weak spots keeps its own settings',
+      );
+    });
+
+    test('a category or custom preset starts and cannot save', () {
+      for (final key in [margins, custom]) {
+        final controller = controllerFor(key);
+        expect(controller.savesQuickStart, isFalse);
+        expect(controller.saveQuickStart, throwsStateError);
+      }
     });
   });
 }

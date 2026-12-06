@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Sound and haptics after an answer is judged (FR-018, research R-01,
@@ -10,10 +11,10 @@ abstract interface class AnswerFeedback {
   /// Readies both sounds so the first one plays without delay.
   Future<void> preload();
 
-  /// A light haptic tick (when [haptics]) and the rising chime.
+  /// One firm haptic click (when [haptics]) and the rising chime.
   Future<void> correct({required bool haptics});
 
-  /// A heavier double haptic (when [haptics]) and the low blip.
+  /// A double haptic (when [haptics]) and the falling two-note figure.
   Future<void> incorrect({required bool haptics});
 
   Future<void> dispose();
@@ -48,13 +49,89 @@ final AudioContext _uiSoundContext = AudioContext(
   iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
 );
 
-/// The pause between the two heavy impacts of an incorrect answer.
-const Duration _doubleImpactGap = Duration(milliseconds: 100);
+/// The answer haptics, per platform. Stronger since 2026-12-01: the first
+/// set (`lightImpact`, `heavyImpact`) was barely noticeable on a Galaxy
+/// S23, and Flutter's strongest built-in click after that still too weak.
+///
+/// - **Android**: a pattern played on the vibrator itself, through
+///   MainActivity's `backsolve/haptics` channel, at full [strength]: one
+///   [correctPulse] for correct, two [incorrectPulse]s for incorrect whose
+///   starts are [doubleClickGap] apart, landing with the two notes of the
+///   incorrect sound. Flutter's built-in calls end at Android's preset
+///   clicks (`HapticFeedback.vibrate` = `LONG_PRESS`, the heavy click, is
+///   the strongest), so they are only the fallback when the channel fails.
+///   The vibrator follows Android's vibration intensity settings, not the
+///   touch-feedback switch.
+/// - **iOS**: the notification feedback Apple designs for outcomes,
+///   success and error. Not [HapticFeedback.vibrate], which iOS plays as a
+///   long system buzz.
+///
+/// To tune the strength on Android, change the three durations or
+/// [strength] below and run the app again.
+abstract final class AnswerHaptics {
+  /// The one pulse of a correct answer on Android.
+  static const Duration correctPulse = Duration(milliseconds: 35);
+
+  /// Each of the two pulses of an incorrect answer on Android.
+  static const Duration incorrectPulse = Duration(milliseconds: 45);
+
+  /// From the start of the first incorrect pulse to the start of the
+  /// second, on Android (and between the fallback's two clicks).
+  static const Duration doubleClickGap = Duration(milliseconds: 120);
+
+  /// The vibration strength on Android, 1–255 (255 = the motor's maximum).
+  static const int strength = 255;
+
+  /// MainActivity's channel; its `waveform` method plays a pattern once.
+  static const MethodChannel channel = MethodChannel('backsolve/haptics');
+
+  static bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
+
+  static Future<void> correct() async {
+    if (_ios) return HapticFeedback.successNotification();
+    await _vibrate([Duration.zero, correctPulse], clicks: 1);
+  }
+
+  static Future<void> incorrect() async {
+    if (_ios) return HapticFeedback.errorNotification();
+    await _vibrate([
+      Duration.zero,
+      incorrectPulse,
+      doubleClickGap - incorrectPulse,
+      incorrectPulse,
+    ], clicks: 2);
+  }
+
+  /// Plays [timings] (off, on, off, on…) at [strength] on Android, or
+  /// falls back to [clicks] built-in heavy clicks when the channel fails.
+  static Future<void> _vibrate(
+    List<Duration> timings, {
+    required int clicks,
+  }) async {
+    try {
+      await channel.invokeMethod<bool>('waveform', {
+        'timings': [for (final t in timings) t.inMilliseconds],
+        'amplitudes': [
+          for (var i = 0; i < timings.length; i++) i.isOdd ? strength : 0,
+        ],
+      });
+      return;
+    } on PlatformException {
+      // Fall back below.
+    } on MissingPluginException {
+      // Fall back below.
+    }
+    for (var i = 0; i < clicks; i++) {
+      if (i > 0) await Future<void>.delayed(doubleClickGap);
+      await HapticFeedback.vibrate();
+    }
+  }
+}
 
 // ───────────────────────────────────────────────────────────────────────────
 
 /// The real feedback: two preloaded low-latency players (Android
-/// `SoundPool`) plus Flutter's built-in [HapticFeedback].
+/// `SoundPool`) plus [AnswerHaptics].
 ///
 /// Whether haptics run is the caller's call (the reduce-motion setting
 /// comes from a `BuildContext`); the OS also drops them when system haptics
@@ -91,19 +168,14 @@ final class AudioAnswerFeedback implements AnswerFeedback {
 
   @override
   Future<void> correct({required bool haptics}) async {
-    if (haptics) unawaited(_quietly(HapticFeedback.lightImpact));
+    if (haptics) unawaited(_quietly(AnswerHaptics.correct));
     await _play(() => _correct);
   }
 
   @override
   Future<void> incorrect({required bool haptics}) async {
-    final sound = _play(() => _incorrect);
-    if (haptics) {
-      await _quietly(HapticFeedback.heavyImpact);
-      await Future<void>.delayed(_doubleImpactGap);
-      await _quietly(HapticFeedback.heavyImpact);
-    }
-    await sound;
+    if (haptics) unawaited(_quietly(AnswerHaptics.incorrect));
+    await _play(() => _incorrect);
   }
 
   /// Plays a sound from the start, even if it is still playing.

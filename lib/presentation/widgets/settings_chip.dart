@@ -4,7 +4,7 @@ import '../theme/app_theme.dart';
 
 /// The settings chip of a Practice quick start card (practice.png, FR-013,
 /// theme-tokens.md §6 "Settings chip"): a tune glyph, the session summary
-/// ("60s · adaptive · exact") and a chevron, opening Session Setup for the
+/// ("Timed · Adaptive · Exact") and a chevron, opening Session Setup for the
 /// card's preset.
 ///
 /// [onTeal] picks the recipe: `onPrimaryChip` with white content on the

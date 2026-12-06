@@ -33,15 +33,20 @@ String formatSpeedDelta(double d) {
 String formatLevel(DifficultyLevel l) => 'L${l.number}';
 
 /// "60 seconds · adaptive · L4" — the Home quick start summary (FR-011). The
-/// level is the adaptive start level or the fixed level of [c]'s difficulty.
+/// level is the adaptive start level or the fixed level of [c]'s difficulty:
+/// "20 questions · fixed · L2" for a fixed one (since quick starts keep
+/// saved settings, 2026-12-01; it read "L2 · L2" before).
 String quickStartSummary(SessionConfig c) =>
-    '${_typeLong(c.type)} · ${_difficultyWord(c.difficulty)} · '
+    '${_typeLong(c.type)} · ${_difficultyKind(c.difficulty)} · '
     '${formatLevel(_levelOf(c.difficulty))}';
 
-/// "60s · adaptive · exact" — the Practice settings chip (FR-013).
+/// "Timed · Adaptive · Exact" — the Practice settings chip (FR-013): the
+/// session type by name, then "Adaptive" or the fixed level, then the
+/// answer mode, each capitalised ("Fixed · L2 · Estimation"; user request,
+/// 2026-12-01, was "60s · adaptive · exact").
 String settingsChip(SessionConfig c) =>
-    '${_typeShort(c.type)} · ${_difficultyWord(c.difficulty)} · '
-    '${_answerModeWord(c.answerMode)}';
+    '${_typeName(c.type)} · ${_difficultyName(c.difficulty)} · '
+    '${_answerModeName(c.answerMode)}';
 
 /// The Difficulty helper line (FR-022).
 ///
@@ -72,15 +77,20 @@ String _typeLong(SessionType type) => switch (type) {
   SessionType.open => 'open',
 };
 
-String _typeShort(SessionType type) => switch (type) {
-  SessionType.timed => '${type.durationSeconds}s',
-  SessionType.fixedSet => '${type.questionCount} questions',
-  SessionType.open => 'open',
+String _typeName(SessionType type) => switch (type) {
+  SessionType.timed => 'Timed',
+  SessionType.fixedSet => 'Fixed',
+  SessionType.open => 'Open',
 };
 
-String _difficultyWord(DifficultySetting s) => switch (s) {
-  AdaptiveDifficultySetting() => 'adaptive',
+String _difficultyName(DifficultySetting s) => switch (s) {
+  AdaptiveDifficultySetting() => 'Adaptive',
   FixedDifficultySetting(:final level) => formatLevel(level),
+};
+
+String _difficultyKind(DifficultySetting s) => switch (s) {
+  AdaptiveDifficultySetting() => 'adaptive',
+  FixedDifficultySetting() => 'fixed',
 };
 
 DifficultyLevel _levelOf(DifficultySetting s) => switch (s) {
@@ -88,7 +98,7 @@ DifficultyLevel _levelOf(DifficultySetting s) => switch (s) {
   FixedDifficultySetting(:final level) => level,
 };
 
-String _answerModeWord(AnswerMode m) => switch (m) {
-  AnswerMode.exact => 'exact',
-  AnswerMode.estimation => 'estimation',
+String _answerModeName(AnswerMode m) => switch (m) {
+  AnswerMode.exact => 'Exact',
+  AnswerMode.estimation => 'Estimation',
 };

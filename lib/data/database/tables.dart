@@ -8,9 +8,10 @@ import 'package:drift/drift.dart';
 
 import 'converters.dart';
 
-/// Exactly three tables (data-model.md §2, research.md R-05). Data classes
-/// carry a `Row` suffix so they never collide with the domain's `Category`
-/// and `Session`.
+/// Four tables: the three of data-model.md §2 (research.md R-05), plus
+/// [QuickStarts] since schema version 2. Data classes carry a `Row` suffix
+/// so they never collide with the domain's `Category`, `Session` and
+/// `QuickStartSettings`.
 
 @DataClassName('CategoryRow')
 class Categories extends Table {
@@ -67,4 +68,22 @@ class QuestionAttempts extends Table {
   BoolColumn get isCorrect => boolean()();
   RealColumn get answerSeconds => real()();
   DateTimeColumn get answeredAt => dateTime()();
+}
+
+/// The saved settings of each quick start that has them (Mixed session,
+/// Weak spots), one row per quick start, written by Session Setup's "Save
+/// settings" (user request, 2026-12-01; schema version 2). A quick start
+/// without a row uses `QuickStartSettings.defaults`.
+@DataClassName('QuickStartRow')
+class QuickStarts extends Table {
+  TextColumn get presetKind => textEnum<PresetKind>()();
+  TextColumn get sessionType => textEnum<SessionType>()();
+
+  /// `NULL` = adaptive, 1–5 = fixed level (as in `sessions`).
+  IntColumn get difficultyLevel =>
+      integer().nullable().check(difficultyLevel.isBetweenValues(1, 5))();
+  TextColumn get answerMode => textEnum<AnswerMode>()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {presetKind};
 }

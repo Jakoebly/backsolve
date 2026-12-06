@@ -13,6 +13,7 @@ final class SessionSetupState {
     required this.answerMode,
     required this.selectedCategoryIds,
     this.isStarting = false,
+    this.isSaving = false,
   });
 
   final SessionType type;
@@ -28,6 +29,9 @@ final class SessionSetupState {
   /// True while `start()` is persisting the session.
   final bool isStarting;
 
+  /// True while `saveQuickStart()` is storing the settings.
+  final bool isSaving;
+
   bool get isAdaptive => fixedLevel == null;
 
   /// [fixedLevel] is a getter so that `fixedLevel: () => null` can clear
@@ -38,6 +42,7 @@ final class SessionSetupState {
     AnswerMode? answerMode,
     List<String>? selectedCategoryIds,
     bool? isStarting,
+    bool? isSaving,
   }) {
     return SessionSetupState(
       type: type ?? this.type,
@@ -45,33 +50,73 @@ final class SessionSetupState {
       answerMode: answerMode ?? this.answerMode,
       selectedCategoryIds: selectedCategoryIds ?? this.selectedCategoryIds,
       isStarting: isStarting ?? this.isStarting,
+      isSaving: isSaving ?? this.isSaving,
     );
   }
 }
 
 /// The Session Setup selections for one preset, alive while the screen is
-/// open: rotation and resume keep the provider (and the selections); popping
-/// the route disposes it, so the next open starts from the preset's
-/// defaults again (FR-026, research.md R-11).
+/// open: resume keeps the provider (and the selections); popping the route
+/// disposes it, so the next open starts from the preset's configuration
+/// again (FR-026, research.md R-11): the saved settings of a quick start,
+/// the defaults otherwise.
+///
+/// For the Mixed session and Weak spots quick starts
+/// ([QuickStartSettings.kinds]) the screen saves the selections
+/// ([saveQuickStart]) instead of starting a session (user request,
+/// 2026-12-01).
 class SessionSetupController extends Notifier<SessionSetupState> {
   SessionSetupController(this.key);
 
   final PresetKey key;
 
-  /// Timed / adaptive / exact over the preset's categories (spec
-  /// Assumptions "Session Setup defaults") — an empty selection for
+  /// The preset's configuration over its categories: a quick start's saved
+  /// settings, timed / adaptive / exact otherwise (spec Assumptions
+  /// "Session Setup defaults") — and an empty selection for
   /// [PresetKind.custom], whose preset covers no category yet (FR-020).
   /// The preset is read, not watched, so a later category update never
   /// resets the selections.
   @override
   SessionSetupState build() {
     final preset = ref.read(sessionPresetProvider(key)).value;
+    final config = preset?.defaultConfig;
     return SessionSetupState(
-      type: SessionType.timed,
-      fixedLevel: null,
-      answerMode: AnswerMode.exact,
+      type: config?.type ?? SessionType.timed,
+      fixedLevel: switch (config?.difficulty) {
+        FixedDifficultySetting(:final level) => level,
+        _ => null,
+      },
+      answerMode: config?.answerMode ?? AnswerMode.exact,
       selectedCategoryIds: preset?.categoryIds ?? const [],
     );
+  }
+
+  /// Whether this preset saves its settings rather than starting: the
+  /// Mixed session and Weak spots quick starts.
+  bool get savesQuickStart => QuickStartSettings.kinds.contains(key.kind);
+
+  /// The selections as a quick start's settings (no categories: the quick
+  /// start derives its own).
+  QuickStartSettings get quickStartSettings => QuickStartSettings(
+    type: state.type,
+    fixedLevel: state.fixedLevel,
+    answerMode: state.answerMode,
+  );
+
+  /// Stores the selections as the quick start's settings; its card shows
+  /// and starts them from then on. Only for [savesQuickStart] presets.
+  Future<void> saveQuickStart() async {
+    if (!savesQuickStart || state.isSaving) {
+      throw StateError('Session Setup cannot save settings right now');
+    }
+    state = state.copyWith(isSaving: true);
+    try {
+      await ref
+          .read(quickStartRepositoryProvider)
+          .save(key.kind, quickStartSettings);
+    } finally {
+      if (ref.mounted) state = state.copyWith(isSaving: false);
+    }
   }
 
   void setType(SessionType type) => state = state.copyWith(type: type);

@@ -6,6 +6,7 @@ import 'package:backsolve/presentation/widgets/answer_row.dart';
 import 'package:backsolve/presentation/widgets/end_session_sheet.dart';
 import 'package:backsolve/presentation/widgets/primary_button.dart';
 import 'package:backsolve/presentation/widgets/session_progress_card.dart';
+import 'package:backsolve_domain/backsolve_domain.dart';
 import 'package:flutter/gestures.dart' show kPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,10 @@ import '../../support/real_fonts.dart';
 /// for the mockups' illustrative "Percentages & Growth"), the open strip
 /// always has ten slices and its question number follows FR-022, and Roboto
 /// stands in for the mockups' canvas font.
+///
+/// Changes since the mockups, on the user's request (2026-12-01): titles one
+/// step larger (20), the question text in Medium, and the auto-advance bar
+/// in "Next question", drawn at 75 % as in the user's countdown mockups.
 void main() {
   late bool fontsLoaded;
 
@@ -70,12 +75,14 @@ void main() {
     primaryLabel: 'Next question',
   );
 
-  /// Pumps [data] in the mockup frame. Returns `false` (and marks the test
-  /// skipped) when the real fonts are missing.
+  /// Pumps [data] in the mockup frame, with [countdown] in the primary
+  /// button. Returns `false` (and marks the test skipped) when the real
+  /// fonts are missing.
   Future<bool> pumpQuestionView(
     WidgetTester tester,
-    QuestionViewData data,
-  ) async {
+    QuestionViewData data, {
+    double? countdown,
+  }) async {
     if (!fontsLoaded) {
       markTestSkipped('Roboto not found in the Flutter SDK cache');
       return false;
@@ -97,6 +104,9 @@ void main() {
           onBack: () {},
           onKey: (_) {},
           onPrimary: () {},
+          primaryCountdown: countdown == null
+              ? null
+              : AlwaysStoppedAnimation(countdown),
         ),
       ),
     );
@@ -139,21 +149,19 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('question_correct: ✓ Correct, ink underline, Next question', (
-    tester,
-  ) async {
+  testWidgets('question_correct: ✓ Correct, ink underline, Next question '
+      'three quarters through its countdown', (tester) async {
     final data = feedback(const AnswerRowState.correct('33.3'));
-    if (!await pumpQuestionView(tester, data)) return;
+    if (!await pumpQuestionView(tester, data, countdown: 0.75)) return;
     await expectGolden('question_correct');
   });
 
-  testWidgets('question_incorrect: struck 25.0 %, then 33.3 %, ✕ Incorrect', (
-    tester,
-  ) async {
+  testWidgets('question_incorrect: struck 25.0 %, then 33.3 %, ✕ Incorrect, '
+      'the countdown at three quarters', (tester) async {
     final data = feedback(
       const AnswerRowState.incorrect(typed: '25.0', expected: '33.3'),
     );
-    if (!await pumpQuestionView(tester, data)) return;
+    if (!await pumpQuestionView(tester, data, countdown: 0.75)) return;
     await expectGolden('question_incorrect');
   });
 
@@ -214,7 +222,12 @@ void main() {
     tester,
   ) async {
     if (!await pumpQuestionView(tester, base())) return;
-    unawaited(showEndSessionSheet(tester.element(find.byType(QuestionView))));
+    unawaited(
+      showEndSessionSheet(
+        tester.element(find.byType(QuestionView)),
+        type: SessionType.fixedSet,
+      ),
+    );
     await tester.pumpAndSettle();
     await expectGolden('question_end_session');
   });

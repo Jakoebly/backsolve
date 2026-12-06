@@ -110,9 +110,10 @@ void openSessionSetup(BuildContext context, Map<String, String> params) {
   context.pushNamed(AppRoutes.sessionSetup, queryParameters: params);
 }
 
-/// One quick start card (FR-012–FR-014): the play control starts a session
-/// with the preset's defaults straight away, the settings chip opens
-/// Session Setup for the same preset instead.
+/// One quick start card (FR-012–FR-014): a tap anywhere on the card starts
+/// a session with its saved settings straight away; the settings chip,
+/// which shows those settings, opens Session Setup to change and save them
+/// (user request, 2026-12-01). The Mixed session settings are also Home's.
 ///
 /// While the preset is loading the card keeps its shape — an empty chip and
 /// an inert play control — rather than replacing the section with a spinner

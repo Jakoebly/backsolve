@@ -43,9 +43,10 @@ final class QuickStart {
 
   final Ref _ref;
 
-  /// Persists an unfinished session with [preset]'s default configuration —
-  /// timed / adaptive / exact over its categories (spec Assumptions "Quick
-  /// start defaults") — and returns it as stored.
+  /// Persists an unfinished session with [preset]'s configuration — the
+  /// quick start's saved settings over its categories, timed / adaptive /
+  /// exact until saved (spec Assumptions "Quick start defaults") — and
+  /// returns it as stored.
   ///
   /// Throws an [ArgumentError] for a preset without defaults, which is only
   /// [PresetKind.custom]: it has no categories yet, so there is nothing to

@@ -2,7 +2,6 @@ import 'package:backsolve_domain/backsolve_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../providers/category_providers.dart';
 import '../../providers/database_providers.dart';
 import '../../providers/session_preset_provider.dart';
 import '../../providers/session_launcher.dart';
@@ -39,8 +38,6 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(homeStatsProvider).value;
-    final categories =
-        ref.watch(categoriesProvider).value ?? const <Category>[];
     final weeks =
         stats?.weeks ??
         WeeklySummary.lastEightWeeks(const [], ref.read(clockProvider)());
@@ -74,7 +71,7 @@ class HomeScreen extends ConsumerWidget {
                     // the chart is capped is spread over the gaps.
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     spacing: AppSpacing.sm,
-                    children: _blocks(stats, categories, weeks),
+                    children: _blocks(stats, weeks),
                   ),
                 ),
               ),
@@ -89,11 +86,7 @@ class HomeScreen extends ConsumerWidget {
   /// the chart takes the remaining height of the bounded [Column] up to its
   /// cap. The trailing empty box gives the gap above the bar its share of
   /// any surplus too.
-  List<Widget> _blocks(
-    HomeStats? stats,
-    List<Category> categories,
-    List<WeeklySummary> weeks,
-  ) {
+  List<Widget> _blocks(HomeStats? stats, List<WeeklySummary> weeks) {
     return [
       // Header → first card is lg in the mockup, sm more than the base gap.
       const Padding(
@@ -128,7 +121,7 @@ class HomeScreen extends ConsumerWidget {
         allTime: stats?.sessionsAllTime ?? 0,
         dayStreak: stats?.dayStreak ?? 0,
       ),
-      _MixedSessionCard(summary: _mixedSessionSummary(stats, categories)),
+      const _MixedSessionCard(),
       const SizedBox.shrink(),
     ];
   }
@@ -152,43 +145,23 @@ class HomeScreen extends ConsumerWidget {
     final delta = stats?.speedDelta;
     return delta == null ? null : formatSpeedDelta(delta);
   }
-
-  /// "60 seconds · adaptive · L{N}" for a mixed session over every category
-  /// at the current overall level (FR-011).
-  static String _mixedSessionSummary(
-    HomeStats? stats,
-    List<Category> categories,
-  ) {
-    if (stats == null) return '';
-    final categoryIds = [
-      for (final category in categories) category.id,
-      if (categories.isEmpty)
-        for (final definition in categoryRegistry) definition.id,
-    ];
-    return quickStartSummary(
-      SessionConfig.defaultsFor(
-        categoryIds: categoryIds,
-        startLevel: stats.overallLevel,
-        presetKind: PresetKind.all,
-      ),
-    );
-  }
 }
 
 /// The Home quick start card (home.png, FR-011): it carries "QUICK START"
 /// as its own overline (with the bolt glyph) rather than as a label above
-/// it, and its summary line is the stored overall level, so a session
-/// started here is reflected on return (SC-003).
+/// it. It is the same quick start as Practice's Mixed session card: its
+/// summary line ("60 seconds · adaptive · L4") shows that card's saved
+/// settings (user request, 2026-12-01), with an adaptive level that follows
+/// the stored overall level, so a session started here is reflected on
+/// return (SC-003).
 ///
-/// The play control records a mixed session over every category with the
-/// preset's defaults and opens the question screen on it; its questions
-/// come from the categories that have content (feature 003 FR-003, FR-006). It stays inert until the preset has
-/// loaded, one frame after a cold start (SC-001).
+/// A tap records a mixed session over every category with those settings
+/// and opens the question screen on it; its questions come from the
+/// categories that have content (feature 003 FR-003, FR-006). It stays
+/// inert until the preset has loaded, one frame after a cold start
+/// (SC-001).
 class _MixedSessionCard extends ConsumerWidget {
-  const _MixedSessionCard({required this.summary});
-
-  /// "60 seconds · adaptive · L4".
-  final String summary;
+  const _MixedSessionCard();
 
   Future<void> _start(
     BuildContext context,
@@ -206,12 +179,13 @@ class _MixedSessionCard extends ConsumerWidget {
     final preset = ref
         .watch(sessionPresetProvider((kind: PresetKind.all, categoryId: null)))
         .value;
+    final config = preset?.defaultConfig;
 
     return QuickStartCard(
       overline: 'Quick start',
       overlineIcon: Icons.bolt_rounded,
       title: 'Mixed session',
-      subtitle: summary,
+      subtitle: config == null ? '' : quickStartSummary(config),
       playSize: AppSizes.playCircleLg,
       onPlay: preset == null || preset.defaultConfig == null
           ? null

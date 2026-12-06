@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The answer haptics (MainActivity's haptics channel). A normal
+         permission: granted at install, no prompt. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <application
         android:label="Backsolve"
         android:name="${applicationName}"
@@ -7,6 +10,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:screenOrientation="portrait"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"

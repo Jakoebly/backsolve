@@ -1971,6 +1971,357 @@ class QuestionAttemptsCompanion extends UpdateCompanion<QuestionAttemptRow> {
   }
 }
 
+class $QuickStartsTable extends QuickStarts
+    with TableInfo<$QuickStartsTable, QuickStartRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuickStartsTable(this.attachedDatabase, [this._alias]);
+  @override
+  late final GeneratedColumnWithTypeConverter<PresetKind, String> presetKind =
+      GeneratedColumn<String>(
+        'preset_kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<PresetKind>($QuickStartsTable.$converterpresetKind);
+  @override
+  late final GeneratedColumnWithTypeConverter<SessionType, String> sessionType =
+      GeneratedColumn<String>(
+        'session_type',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SessionType>($QuickStartsTable.$convertersessionType);
+  static const VerificationMeta _difficultyLevelMeta = const VerificationMeta(
+    'difficultyLevel',
+  );
+  @override
+  late final GeneratedColumn<int> difficultyLevel = GeneratedColumn<int>(
+    'difficulty_level',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(difficultyLevel).isBetweenValues(1, 5),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<AnswerMode, String> answerMode =
+      GeneratedColumn<String>(
+        'answer_mode',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<AnswerMode>($QuickStartsTable.$converteranswerMode);
+  @override
+  List<GeneratedColumn> get $columns => [
+    presetKind,
+    sessionType,
+    difficultyLevel,
+    answerMode,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quick_starts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuickStartRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('difficulty_level')) {
+      context.handle(
+        _difficultyLevelMeta,
+        difficultyLevel.isAcceptableOrUnknown(
+          data['difficulty_level']!,
+          _difficultyLevelMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {presetKind};
+  @override
+  QuickStartRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuickStartRow(
+      presetKind: $QuickStartsTable.$converterpresetKind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}preset_kind'],
+        )!,
+      ),
+      sessionType: $QuickStartsTable.$convertersessionType.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}session_type'],
+        )!,
+      ),
+      difficultyLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}difficulty_level'],
+      ),
+      answerMode: $QuickStartsTable.$converteranswerMode.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}answer_mode'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $QuickStartsTable createAlias(String alias) {
+    return $QuickStartsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<PresetKind, String, String> $converterpresetKind =
+      const EnumNameConverter<PresetKind>(PresetKind.values);
+  static JsonTypeConverter2<SessionType, String, String> $convertersessionType =
+      const EnumNameConverter<SessionType>(SessionType.values);
+  static JsonTypeConverter2<AnswerMode, String, String> $converteranswerMode =
+      const EnumNameConverter<AnswerMode>(AnswerMode.values);
+}
+
+class QuickStartRow extends DataClass implements Insertable<QuickStartRow> {
+  final PresetKind presetKind;
+  final SessionType sessionType;
+
+  /// `NULL` = adaptive, 1–5 = fixed level (as in `sessions`).
+  final int? difficultyLevel;
+  final AnswerMode answerMode;
+  const QuickStartRow({
+    required this.presetKind,
+    required this.sessionType,
+    this.difficultyLevel,
+    required this.answerMode,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    {
+      map['preset_kind'] = Variable<String>(
+        $QuickStartsTable.$converterpresetKind.toSql(presetKind),
+      );
+    }
+    {
+      map['session_type'] = Variable<String>(
+        $QuickStartsTable.$convertersessionType.toSql(sessionType),
+      );
+    }
+    if (!nullToAbsent || difficultyLevel != null) {
+      map['difficulty_level'] = Variable<int>(difficultyLevel);
+    }
+    {
+      map['answer_mode'] = Variable<String>(
+        $QuickStartsTable.$converteranswerMode.toSql(answerMode),
+      );
+    }
+    return map;
+  }
+
+  QuickStartsCompanion toCompanion(bool nullToAbsent) {
+    return QuickStartsCompanion(
+      presetKind: Value(presetKind),
+      sessionType: Value(sessionType),
+      difficultyLevel: difficultyLevel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(difficultyLevel),
+      answerMode: Value(answerMode),
+    );
+  }
+
+  factory QuickStartRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuickStartRow(
+      presetKind: $QuickStartsTable.$converterpresetKind.fromJson(
+        serializer.fromJson<String>(json['presetKind']),
+      ),
+      sessionType: $QuickStartsTable.$convertersessionType.fromJson(
+        serializer.fromJson<String>(json['sessionType']),
+      ),
+      difficultyLevel: serializer.fromJson<int?>(json['difficultyLevel']),
+      answerMode: $QuickStartsTable.$converteranswerMode.fromJson(
+        serializer.fromJson<String>(json['answerMode']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'presetKind': serializer.toJson<String>(
+        $QuickStartsTable.$converterpresetKind.toJson(presetKind),
+      ),
+      'sessionType': serializer.toJson<String>(
+        $QuickStartsTable.$convertersessionType.toJson(sessionType),
+      ),
+      'difficultyLevel': serializer.toJson<int?>(difficultyLevel),
+      'answerMode': serializer.toJson<String>(
+        $QuickStartsTable.$converteranswerMode.toJson(answerMode),
+      ),
+    };
+  }
+
+  QuickStartRow copyWith({
+    PresetKind? presetKind,
+    SessionType? sessionType,
+    Value<int?> difficultyLevel = const Value.absent(),
+    AnswerMode? answerMode,
+  }) => QuickStartRow(
+    presetKind: presetKind ?? this.presetKind,
+    sessionType: sessionType ?? this.sessionType,
+    difficultyLevel: difficultyLevel.present
+        ? difficultyLevel.value
+        : this.difficultyLevel,
+    answerMode: answerMode ?? this.answerMode,
+  );
+  QuickStartRow copyWithCompanion(QuickStartsCompanion data) {
+    return QuickStartRow(
+      presetKind: data.presetKind.present
+          ? data.presetKind.value
+          : this.presetKind,
+      sessionType: data.sessionType.present
+          ? data.sessionType.value
+          : this.sessionType,
+      difficultyLevel: data.difficultyLevel.present
+          ? data.difficultyLevel.value
+          : this.difficultyLevel,
+      answerMode: data.answerMode.present
+          ? data.answerMode.value
+          : this.answerMode,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuickStartRow(')
+          ..write('presetKind: $presetKind, ')
+          ..write('sessionType: $sessionType, ')
+          ..write('difficultyLevel: $difficultyLevel, ')
+          ..write('answerMode: $answerMode')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(presetKind, sessionType, difficultyLevel, answerMode);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuickStartRow &&
+          other.presetKind == this.presetKind &&
+          other.sessionType == this.sessionType &&
+          other.difficultyLevel == this.difficultyLevel &&
+          other.answerMode == this.answerMode);
+}
+
+class QuickStartsCompanion extends UpdateCompanion<QuickStartRow> {
+  final Value<PresetKind> presetKind;
+  final Value<SessionType> sessionType;
+  final Value<int?> difficultyLevel;
+  final Value<AnswerMode> answerMode;
+  final Value<int> rowid;
+  const QuickStartsCompanion({
+    this.presetKind = const Value.absent(),
+    this.sessionType = const Value.absent(),
+    this.difficultyLevel = const Value.absent(),
+    this.answerMode = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuickStartsCompanion.insert({
+    required PresetKind presetKind,
+    required SessionType sessionType,
+    this.difficultyLevel = const Value.absent(),
+    required AnswerMode answerMode,
+    this.rowid = const Value.absent(),
+  }) : presetKind = Value(presetKind),
+       sessionType = Value(sessionType),
+       answerMode = Value(answerMode);
+  static Insertable<QuickStartRow> custom({
+    Expression<String>? presetKind,
+    Expression<String>? sessionType,
+    Expression<int>? difficultyLevel,
+    Expression<String>? answerMode,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (presetKind != null) 'preset_kind': presetKind,
+      if (sessionType != null) 'session_type': sessionType,
+      if (difficultyLevel != null) 'difficulty_level': difficultyLevel,
+      if (answerMode != null) 'answer_mode': answerMode,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuickStartsCompanion copyWith({
+    Value<PresetKind>? presetKind,
+    Value<SessionType>? sessionType,
+    Value<int?>? difficultyLevel,
+    Value<AnswerMode>? answerMode,
+    Value<int>? rowid,
+  }) {
+    return QuickStartsCompanion(
+      presetKind: presetKind ?? this.presetKind,
+      sessionType: sessionType ?? this.sessionType,
+      difficultyLevel: difficultyLevel ?? this.difficultyLevel,
+      answerMode: answerMode ?? this.answerMode,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (presetKind.present) {
+      map['preset_kind'] = Variable<String>(
+        $QuickStartsTable.$converterpresetKind.toSql(presetKind.value),
+      );
+    }
+    if (sessionType.present) {
+      map['session_type'] = Variable<String>(
+        $QuickStartsTable.$convertersessionType.toSql(sessionType.value),
+      );
+    }
+    if (difficultyLevel.present) {
+      map['difficulty_level'] = Variable<int>(difficultyLevel.value);
+    }
+    if (answerMode.present) {
+      map['answer_mode'] = Variable<String>(
+        $QuickStartsTable.$converteranswerMode.toSql(answerMode.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuickStartsCompanion(')
+          ..write('presetKind: $presetKind, ')
+          ..write('sessionType: $sessionType, ')
+          ..write('difficultyLevel: $difficultyLevel, ')
+          ..write('answerMode: $answerMode, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1979,6 +2330,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $QuestionAttemptsTable questionAttempts = $QuestionAttemptsTable(
     this,
   );
+  late final $QuickStartsTable quickStarts = $QuickStartsTable(this);
   late final Index sessionsStartedAt = Index(
     'sessions_started_at',
     'CREATE INDEX sessions_started_at ON sessions (started_at)',
@@ -1991,6 +2343,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     categories,
     sessions,
     questionAttempts,
+    quickStarts,
     sessionsStartedAt,
   ];
   @override
@@ -3370,6 +3723,201 @@ typedef $$QuestionAttemptsTableProcessedTableManager =
       QuestionAttemptRow,
       PrefetchHooks Function({bool sessionId, bool categoryId})
     >;
+typedef $$QuickStartsTableCreateCompanionBuilder =
+    QuickStartsCompanion Function({
+      required PresetKind presetKind,
+      required SessionType sessionType,
+      Value<int?> difficultyLevel,
+      required AnswerMode answerMode,
+      Value<int> rowid,
+    });
+typedef $$QuickStartsTableUpdateCompanionBuilder =
+    QuickStartsCompanion Function({
+      Value<PresetKind> presetKind,
+      Value<SessionType> sessionType,
+      Value<int?> difficultyLevel,
+      Value<AnswerMode> answerMode,
+      Value<int> rowid,
+    });
+
+class $$QuickStartsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuickStartsTable> {
+  $$QuickStartsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<PresetKind, PresetKind, String>
+  get presetKind => $composableBuilder(
+    column: $table.presetKind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SessionType, SessionType, String>
+  get sessionType => $composableBuilder(
+    column: $table.sessionType,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get difficultyLevel => $composableBuilder(
+    column: $table.difficultyLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<AnswerMode, AnswerMode, String>
+  get answerMode => $composableBuilder(
+    column: $table.answerMode,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+}
+
+class $$QuickStartsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuickStartsTable> {
+  $$QuickStartsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get presetKind => $composableBuilder(
+    column: $table.presetKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get difficultyLevel => $composableBuilder(
+    column: $table.difficultyLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get answerMode => $composableBuilder(
+    column: $table.answerMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuickStartsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuickStartsTable> {
+  $$QuickStartsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<PresetKind, String> get presetKind =>
+      $composableBuilder(
+        column: $table.presetKind,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<SessionType, String> get sessionType =>
+      $composableBuilder(
+        column: $table.sessionType,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<int> get difficultyLevel => $composableBuilder(
+    column: $table.difficultyLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<AnswerMode, String> get answerMode =>
+      $composableBuilder(
+        column: $table.answerMode,
+        builder: (column) => column,
+      );
+}
+
+class $$QuickStartsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuickStartsTable,
+          QuickStartRow,
+          $$QuickStartsTableFilterComposer,
+          $$QuickStartsTableOrderingComposer,
+          $$QuickStartsTableAnnotationComposer,
+          $$QuickStartsTableCreateCompanionBuilder,
+          $$QuickStartsTableUpdateCompanionBuilder,
+          (
+            QuickStartRow,
+            BaseReferences<_$AppDatabase, $QuickStartsTable, QuickStartRow>,
+          ),
+          QuickStartRow,
+          PrefetchHooks Function()
+        > {
+  $$QuickStartsTableTableManager(_$AppDatabase db, $QuickStartsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuickStartsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuickStartsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuickStartsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<PresetKind> presetKind = const Value.absent(),
+                Value<SessionType> sessionType = const Value.absent(),
+                Value<int?> difficultyLevel = const Value.absent(),
+                Value<AnswerMode> answerMode = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuickStartsCompanion(
+                presetKind: presetKind,
+                sessionType: sessionType,
+                difficultyLevel: difficultyLevel,
+                answerMode: answerMode,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required PresetKind presetKind,
+                required SessionType sessionType,
+                Value<int?> difficultyLevel = const Value.absent(),
+                required AnswerMode answerMode,
+                Value<int> rowid = const Value.absent(),
+              }) => QuickStartsCompanion.insert(
+                presetKind: presetKind,
+                sessionType: sessionType,
+                difficultyLevel: difficultyLevel,
+                answerMode: answerMode,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QuickStartsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuickStartsTable,
+      QuickStartRow,
+      $$QuickStartsTableFilterComposer,
+      $$QuickStartsTableOrderingComposer,
+      $$QuickStartsTableAnnotationComposer,
+      $$QuickStartsTableCreateCompanionBuilder,
+      $$QuickStartsTableUpdateCompanionBuilder,
+      (
+        QuickStartRow,
+        BaseReferences<_$AppDatabase, $QuickStartsTable, QuickStartRow>,
+      ),
+      QuickStartRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3380,4 +3928,6 @@ class $AppDatabaseManager {
       $$SessionsTableTableManager(_db, _db.sessions);
   $$QuestionAttemptsTableTableManager get questionAttempts =>
       $$QuestionAttemptsTableTableManager(_db, _db.questionAttempts);
+  $$QuickStartsTableTableManager get quickStarts =>
+      $$QuickStartsTableTableManager(_db, _db.quickStarts);
 }

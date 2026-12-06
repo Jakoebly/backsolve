@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:backsolve/app.dart';
 import 'package:backsolve/data/database/app_database.dart';
+import 'package:backsolve/data/repositories/quick_start_repository.dart';
 import 'package:backsolve/data/repositories/session_repository.dart';
 import 'package:backsolve/data/seed/seeder.dart';
 import 'package:backsolve/presentation/navigation/app_router.dart';
@@ -113,7 +114,7 @@ void main() {
 
   VoidCallback? startCallback(WidgetTester tester) => tester
       .widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'Start Session'),
+        find.widgetWithText(PrimaryButton, 'Start session'),
       )
       .onPressed;
 
@@ -160,7 +161,7 @@ void main() {
       expect(selectedAnswerMode(tester), AnswerMode.exact);
       expect(find.text('Answers must match exactly.'), findsOneWidget);
 
-      expect(find.text('Start Session'), findsOneWidget);
+      expect(find.text('Start session'), findsOneWidget);
       expect(startCallback(tester), isNotNull, reason: 'Start enabled');
       expect(tester.takeException(), isNull, reason: 'no overflow');
     });
@@ -211,7 +212,7 @@ void main() {
       await tester.tap(find.text('Estimation'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Start Session'));
+      await tester.tap(find.text('Start session'));
       await tester.pumpAndSettle();
       expect(find.byType(QuestionScreen), findsOneWidget);
       expect(find.byType(AppShell), findsNothing, reason: 'no tab bar');
@@ -258,7 +259,7 @@ void main() {
       await tester.tap(find.text('Estimation'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Start Session'));
+      await tester.tap(find.text('Start session'));
       await tester.pumpAndSettle();
       expect(find.text('Question answering is coming soon'), findsOneWidget);
       expect(find.byType(QuestionScreen), findsNothing);
@@ -281,7 +282,7 @@ void main() {
   testWidgets('the defaults persist an adaptive session starting at the '
       "category's level (FR-022, FR-025)", (tester) async {
     await onSetup(tester, marginsKey, () async {
-      await tester.tap(find.text('Start Session'));
+      await tester.tap(find.text('Start session'));
       await tester.pumpAndSettle();
       final session = await newestSession(tester);
       expect(session.config.type, SessionType.timed);
@@ -323,8 +324,17 @@ void main() {
     });
   });
 
-  testWidgets('a mixed preset lists the categories covered and starts at the '
-      'overall level (FR-019, FR-035, US4 scenario 4)', (tester) async {
+  /// The saved quick start settings, read outside the fake-async zone.
+  Future<Map<PresetKind, QuickStartSettings>> savedSettings(
+    WidgetTester tester,
+  ) async =>
+      (await tester.runAsync(() => QuickStartRepository(db).watchAll().first))!;
+
+  testWidgets('a mixed preset lists the categories covered, starts at the '
+      'overall level, and saves its settings instead of starting (FR-019, '
+      'FR-035, US4 scenario 4; quick start settings, 2026-12-01)', (
+    tester,
+  ) async {
     await onSetup(tester, {SessionSetupParams.mode: 'all'}, () async {
       expect(find.text('All categories'), findsOneWidget);
       expect(
@@ -335,19 +345,69 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(adaptiveL4), findsOneWidget);
-
-      await tester.tap(find.text('Start Session'));
-      await tester.pumpAndSettle();
-      final session = await newestSession(tester);
-      expect(session.config.presetKind, PresetKind.all);
-      expect(session.config.categoryIds, [
-        for (final definition in categoryRegistry) definition.id,
-      ]);
+      expect(find.text('Start session'), findsNothing);
       expect(
-        session.config.difficulty,
-        const AdaptiveDifficultySetting(DifficultyLevel.l4),
+        find.widgetWithText(PrimaryButton, 'Save settings'),
+        findsOneWidget,
       );
-      expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
+
+      final sessionsBefore = await sessionCount(tester);
+      await tester.tap(find.text('Fixed Set'));
+      await tester.tap(find.text('L2'));
+      await tester.tap(find.text('Estimation'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save settings'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SessionSetupScreen), findsNothing, reason: 'closed');
+      expect(find.byType(QuestionScreen), findsNothing, reason: 'no session');
+      expect(await sessionCount(tester), sessionsBefore);
+      expect(await savedSettings(tester), {
+        PresetKind.all: const QuickStartSettings(
+          type: SessionType.fixedSet,
+          fixedLevel: DifficultyLevel.l2,
+          answerMode: AnswerMode.estimation,
+        ),
+        PresetKind.weakest: QuickStartSettings.defaults,
+      });
+
+      // Reopened, it shows what was saved; leaving without saving keeps it.
+      appRouter.pushNamed(
+        AppRoutes.sessionSetup,
+        queryParameters: {SessionSetupParams.mode: 'all'},
+      );
+      await tester.pumpAndSettle();
+      expect(isSelected(tester, 'Fixed Set'), isTrue);
+      expect(selectedDifficulty(tester), DifficultyLevel.l2);
+      expect(selectedAnswerMode(tester), AnswerMode.estimation);
+      await tester.tap(find.text('Open'));
+      await tester.tap(find.byType(SetupBackButton));
+      await tester.pumpAndSettle();
+      expect(
+        (await savedSettings(tester))[PresetKind.all]!.type,
+        SessionType.fixedSet,
+      );
+    });
+  });
+
+  testWidgets('Weak spots saves its own settings, apart from Mixed session', (
+    tester,
+  ) async {
+    await onSetup(tester, {SessionSetupParams.mode: 'weakest'}, () async {
+      expect(find.text('Weakest categories'), findsOneWidget);
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save settings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SessionSetupScreen), findsNothing);
+      expect(await savedSettings(tester), {
+        PresetKind.all: QuickStartSettings.defaults,
+        PresetKind.weakest: const QuickStartSettings(
+          type: SessionType.open,
+          fixedLevel: null,
+          answerMode: AnswerMode.exact,
+        ),
+      });
     });
   });
 

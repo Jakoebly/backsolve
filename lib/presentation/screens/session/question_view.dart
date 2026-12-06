@@ -116,7 +116,7 @@ final class QuestionViewData {
 ///
 /// Top to bottom: header, progress card, question card, answer row, keypad,
 /// primary button. The keypad takes all spare height; the page scrolls only
-/// when the viewport is shorter than the content's minimum (landscape,
+/// when the viewport is shorter than the content's minimum (split screen,
 /// large text), the scroll-if-short pattern of Home.
 class QuestionView extends StatelessWidget {
   const QuestionView({
@@ -125,12 +125,17 @@ class QuestionView extends StatelessWidget {
     required this.onBack,
     required this.onKey,
     required this.onPrimary,
+    this.primaryCountdown,
   });
 
   final QuestionViewData data;
   final VoidCallback onBack;
   final ValueChanged<KeypadKey> onKey;
   final VoidCallback onPrimary;
+
+  /// The auto-advance countdown drawn inside the primary button during
+  /// feedback (0 → 1), or `null` for no bar.
+  final Animation<double>? primaryCountdown;
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +181,7 @@ class QuestionView extends StatelessWidget {
                       PrimaryButton(
                         label: data.primaryLabel,
                         onPressed: data.primaryEnabled ? onPrimary : null,
+                        countdown: primaryCountdown,
                       ),
                     ],
                   ),

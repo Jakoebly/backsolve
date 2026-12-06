@@ -5,8 +5,10 @@ import 'package:backsolve/data/database/app_database.dart';
 import 'package:backsolve/data/seed/seeder.dart';
 import 'package:backsolve/presentation/navigation/app_router.dart';
 import 'package:backsolve/presentation/navigation/app_routes.dart';
+import 'package:backsolve/presentation/navigation/session_route_params.dart';
 import 'package:backsolve/presentation/providers/database_providers.dart';
 import 'package:backsolve/presentation/providers/session_runtime_providers.dart';
+import 'package:backsolve/presentation/screens/practice/practice_screen.dart';
 import 'package:backsolve/presentation/screens/session/question_screen.dart';
 import 'package:backsolve/presentation/screens/session_setup/session_setup_screen.dart';
 import 'package:backsolve/presentation/theme/app_theme.dart';
@@ -15,6 +17,7 @@ import 'package:backsolve/presentation/widgets/custom_session_row.dart';
 import 'package:backsolve/data/repositories/session_repository.dart';
 import 'package:backsolve/presentation/widgets/settings_chip.dart';
 import 'package:backsolve/presentation/widgets/setup_back_button.dart';
+import 'package:backsolve_domain/backsolve_domain.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -238,6 +241,58 @@ void main() {
         before + 1,
         reason: 'the chip must not start a session',
       );
+    });
+  });
+
+  testWidgets("the chip edits the card's settings: Save settings closes "
+      "Session Setup, the chip shows them, the card starts them, and Home's "
+      'Mixed session follows (user request, 2026-12-01)', (tester) async {
+    await onPractice(tester, () async {
+      String chip(int index) => tester
+          .widgetList<SettingsChip>(find.byType(SettingsChip))
+          .elementAt(index)
+          .label;
+      expect(chip(0), 'Timed · Adaptive · Exact');
+      expect(chip(1), 'Timed · Adaptive · Exact');
+
+      await tester.tap(find.byType(SettingsChip).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Save settings'), findsOneWidget);
+      expect(find.text('Start session'), findsNothing);
+      for (final choice in ['Fixed Set', 'L2', 'Estimation']) {
+        await tester.ensureVisible(find.text(choice));
+        await tester.tap(find.text(choice));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Save settings'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SessionSetupScreen), findsNothing);
+      expect(find.byType(PracticeScreen), findsOneWidget);
+      expect(chip(0), 'Fixed · L2 · Estimation');
+      expect(chip(1), 'Timed · Adaptive · Exact', reason: 'Weak spots apart');
+
+      await tester.tap(find.text('All categories'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mixed Categories (Fixed)'), findsOneWidget);
+      final config = SessionRouteParams.decode(
+        appRouter.state.uri.queryParameters,
+      )!;
+      expect(config.type, SessionType.fixedSet);
+      expect(
+        config.difficulty,
+        const FixedDifficultySetting(DifficultyLevel.l2),
+      );
+      expect(config.answerMode, AnswerMode.estimation);
+      expect(config.presetKind, PresetKind.all);
+
+      // Home's Mixed session is the same quick start.
+      appRouter.go(AppRoutes.homePath);
+      await tester.pumpAndSettle();
+      expect(find.text('20 questions · fixed · L2'), findsOneWidget);
+      await tester.tap(find.text('Mixed session'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mixed Categories (Fixed)'), findsOneWidget);
     });
   });
 

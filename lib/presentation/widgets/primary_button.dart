@@ -9,14 +9,19 @@ import '../theme/app_theme.dart';
 /// sampled `primaryDisabled` (`question_empty.png`). No ink overlay: the
 /// fill itself is the pressed state.
 ///
-/// Used for Start Session, Submit / Next question / Finish, Got it, Keep
+/// Used for Start session, Submit / Next question / Finish, Got it, Keep
 /// practicing and Back to Home, so they all look and press alike.
+///
+/// With a [countdown], a `primaryCountdown` fill grows from the left edge
+/// as it runs from 0 to 1, under the label and clipped to the rounded
+/// shape: the auto-advance bar of "Next question".
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
     required this.label,
     required this.onPressed,
     this.height = AppSizes.startButtonHeight,
+    this.countdown,
   });
 
   final String label;
@@ -24,6 +29,10 @@ class PrimaryButton extends StatelessWidget {
 
   /// The button's height; `sheetButtonHeight` inside the end-session sheet.
   final double height;
+
+  /// The elapsed share of a countdown, 0–1, drawn as the fill; `null` for
+  /// none. Only the fill repaints as it moves.
+  final Animation<double>? countdown;
 
   static Color _fill(Set<WidgetState> states) {
     if (states.contains(WidgetState.disabled)) return AppColors.primaryDisabled;
@@ -43,11 +52,16 @@ class PrimaryButton extends StatelessWidget {
       fontFamily: themed?.fontFamily,
       fontFamilyFallback: themed?.fontFamilyFallback,
     );
+    final countdown = this.countdown;
     return SizedBox(
       width: double.infinity,
       height: height,
       child: FilledButton(
         onPressed: onPressed,
+        // Clips the countdown fill to the rounded shape. FilledButton passes
+        // Clip.none itself, which overrides the clip a background builder
+        // would otherwise get, and the fill's left end came out square.
+        clipBehavior: countdown == null ? Clip.none : Clip.antiAlias,
         style:
             FilledButton.styleFrom(
               foregroundColor: AppColors.onPrimary,
@@ -57,6 +71,12 @@ class PrimaryButton extends StatelessWidget {
                 borderRadius: AppRadius.mdAll,
               ),
               padding: EdgeInsets.zero,
+              backgroundBuilder: countdown == null
+                  ? null
+                  : (context, states, child) => CustomPaint(
+                      painter: _CountdownFillPainter(countdown),
+                      child: child,
+                    ),
             ).copyWith(
               backgroundColor: WidgetStateProperty.resolveWith(_fill),
               overlayColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -65,4 +85,26 @@ class PrimaryButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Paints the elapsed share of [progress] from the left edge, under the
+/// label; repaints (without relayout) whenever [progress] moves.
+class _CountdownFillPainter extends CustomPainter {
+  _CountdownFillPainter(this.progress) : super(repaint: progress);
+
+  final Animation<double> progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final share = progress.value.clamp(0.0, 1.0);
+    if (share == 0) return;
+    canvas.drawRect(
+      Offset.zero & Size(size.width * share, size.height),
+      Paint()..color = AppColors.primaryCountdown,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CountdownFillPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }

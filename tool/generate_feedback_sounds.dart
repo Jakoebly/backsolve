@@ -2,7 +2,9 @@
 /// PCM mono WAVs at 44.1 kHz (specs/003-question-answering research R-02):
 ///
 /// - `answer_correct.wav`: a soft rising fifth, E5 then B5
-/// - `answer_incorrect.wav`: a short low tone gliding down from G4 to E4
+/// - `answer_incorrect.wav`: two soft low notes falling a minor third, G4
+///   then E4 (since 2026-12-01; the first version, one tone gliding from G4
+///   to E4, sounded odd on the device)
 ///
 /// Every tone parameter sits in the constant block below. To retune after a
 /// device listen, edit a number and re-run from the repo root:
@@ -48,27 +50,42 @@ const correctLengthMs = 250;
 /// Correct: peak level in dBFS.
 const correctPeakDbfs = -12.0;
 
-/// Incorrect: glide start, G4.
-const incorrectStartHz = 392.0;
+/// Incorrect: first note, G4.
+const incorrectNote1Hz = 392.0;
 
-/// Incorrect: glide end, E4.
-const incorrectEndHz = 329.6;
+/// Incorrect: second note, E4, a minor third below; an octave under the
+/// correct chime's first note.
+const incorrectNote2Hz = 329.6;
 
-/// Incorrect: linear attack.
-const incorrectAttackMs = 6;
+/// Incorrect: the second note starts this long after the first. The same
+/// as the Android double click's gap (`AnswerHaptics.doubleClickGap`), so
+/// each note lands with a click.
+const incorrectNote2DelayMs = 120;
 
-/// Incorrect: exponential decay time constant τ.
-const incorrectDecayMs = 50;
+/// Incorrect: the second note's level relative to the first.
+const incorrectNote2Level = 0.9;
 
-/// Incorrect: second-harmonic level relative to the fundamental (phone
-/// speakers barely reproduce a pure tone this low).
-const incorrectHarmonic = 0.25;
+/// Incorrect: linear attack of each note.
+const incorrectAttackMs = 4;
+
+/// Incorrect: exponential decay time constant τ of the first note.
+const incorrectNote1DecayMs = 55;
+
+/// Incorrect: decay τ of the second note, which rings a little longer so
+/// the figure comes to rest.
+const incorrectNote2DecayMs = 75;
+
+/// Incorrect: second- and third-harmonic levels relative to the
+/// fundamental. Phone speakers barely reproduce a pure tone this low; the
+/// harmonics carry its pitch and give it a soft, wooden colour.
+const incorrectHarmonic2 = 0.35;
+const incorrectHarmonic3 = 0.12;
 
 /// Incorrect: total length.
-const incorrectLengthMs = 160;
+const incorrectLengthMs = 300;
 
 /// Incorrect: peak level in dBFS.
-const incorrectPeakDbfs = -14.0;
+const incorrectPeakDbfs = -12.0;
 
 /// A short linear fade at the very end of both files, so the cut-off of the
 /// decay tail never clicks.
@@ -107,22 +124,31 @@ double _note(int i, double hz) {
   return tone * _envelope(t, correctAttackMs, correctDecayMs);
 }
 
-/// One tone whose pitch glides exponentially from [incorrectStartHz] to
-/// [incorrectEndHz] over the whole file.
+/// Two decaying low notes, the second starting [incorrectNote2DelayMs]
+/// later and a minor third lower.
 Float64List _incorrect() {
   final samples = Float64List(_samplesFor(incorrectLengthMs));
-  final length = incorrectLengthMs / 1000;
-  var phase = 0.0;
+  final delay = _samplesFor(incorrectNote2DelayMs);
   for (var i = 0; i < samples.length; i++) {
-    final t = i / sampleRate;
-    final hz =
-        incorrectStartHz *
-        math.pow(incorrectEndHz / incorrectStartHz, t / length);
-    final tone = math.sin(phase) + incorrectHarmonic * math.sin(2 * phase);
-    samples[i] = tone * _envelope(t, incorrectAttackMs, incorrectDecayMs);
-    phase += 2 * math.pi * hz / sampleRate;
+    samples[i] = _lowNote(i, incorrectNote1Hz, incorrectNote1DecayMs);
+    if (i >= delay) {
+      samples[i] +=
+          incorrectNote2Level *
+          _lowNote(i - delay, incorrectNote2Hz, incorrectNote2DecayMs);
+    }
   }
   return _finish(samples, incorrectPeakDbfs);
+}
+
+/// One note of the incorrect figure, [i] samples after its own start.
+double _lowNote(int i, double hz, int decayMs) {
+  final t = i / sampleRate;
+  final phase = 2 * math.pi * hz * t;
+  final tone =
+      math.sin(phase) +
+      incorrectHarmonic2 * math.sin(2 * phase) +
+      incorrectHarmonic3 * math.sin(3 * phase);
+  return tone * _envelope(t, incorrectAttackMs, decayMs);
 }
 
 /// A linear attack over [attackMs], then exponential decay with τ = [decayMs]

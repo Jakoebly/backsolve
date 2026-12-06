@@ -16,6 +16,18 @@ final monotonicClockProvider = Provider<Duration Function()>((_) {
   return () => stopwatch.elapsed;
 });
 
+/// How long a judged answer stays on screen before the next question (or,
+/// after the last question of a fixed set, the session end) appears by
+/// itself. A bar inside "Next question" fills over this time; a tap moves on
+/// at once. It runs only while nothing pauses the session (the end-session
+/// sheet, the app in the background) and keeps its place across a pause.
+///
+/// `null` turns auto-advance off: tests that step through feedback by hand
+/// override it with `null`, so settling the screen never moves on.
+final autoAdvanceDelayProvider = Provider<Duration?>(
+  (_) => const Duration(seconds: 3), // 5 s at first, then 4, 3 since 2026-12-01
+);
+
 /// Sound and haptics after each judged answer (research R-01, R-12). Kept
 /// for the app's lifetime, so the sounds are loaded once. Tests override it
 /// with a recording fake: platform plugins cannot run in widget tests.

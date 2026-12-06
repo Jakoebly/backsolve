@@ -1,5 +1,6 @@
 import 'package:backsolve/data/database/app_database.dart';
 import 'package:backsolve/data/seed/seeder.dart';
+import 'package:backsolve/presentation/screens/home/home_screen.dart';
 import 'package:backsolve/presentation/screens/session/question_screen.dart';
 import 'package:backsolve/presentation/screens/session/session_end_screen.dart';
 import 'package:backsolve/presentation/widgets/answer_row.dart';
@@ -16,7 +17,9 @@ import '../support/question_screen_harness.dart';
 /// Leaving a session mid-way (US5 scenarios 1–4, FR-033, FR-034, SC-009):
 /// in every session type and screen state, the back chevron and the system
 /// back open "End this session?"; every way of dismissing it restores the
-/// screen exactly, and "End session" shows the placeholder.
+/// screen exactly. "End session" cancels a fixed or timed session back to
+/// the screen it was opened from (Home here), and finishes an open one,
+/// which shows the placeholder (user request, 2026-12-01).
 void main() {
   late AppDatabase db;
 
@@ -45,12 +48,15 @@ void main() {
     tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed != null,
   );
 
+  /// The sheet's line: fixed and timed sessions are cancelled, an open
+  /// session finishes.
+  String line(SessionType type) => type == SessionType.open
+      ? 'This finishes your open session.'
+      : "Leaving now discards this session's progress.";
+
   void expectSheet(QuestionScreenHarness h) {
     expect(find.text('End this session?'), findsOneWidget);
-    expect(
-      find.text("Leaving now discards this session's progress."),
-      findsOneWidget,
-    );
+    expect(find.text(line(h.config.type)), findsOneWidget);
     expect(
       find.widgetWithText(PrimaryButton, 'Keep practicing'),
       findsOneWidget,
@@ -68,9 +74,12 @@ void main() {
 
   for (final type in SessionType.values) {
     for (final MapEntry(key: state, value: reach) in states.entries) {
+      final ending = type == SessionType.open
+          ? 'finishes it'
+          : 'goes back without the placeholder';
       testWidgets('${type.name}, $state: the chevron and the system back open '
           'the sheet; Keep practicing, a drag down and a tap outside each '
-          'restore the screen exactly; End session ends it', (tester) async {
+          'restore the screen exactly; End session $ending', (tester) async {
         final h = await QuestionScreenHarness.open(
           tester,
           db: db,
@@ -130,8 +139,17 @@ void main() {
         expectSheet(h);
         await tester.tap(find.text('End session'));
         await tester.pumpAndSettle();
-        expect(find.byType(SessionEndScreen), findsOneWidget);
         expect(find.byType(QuestionScreen), findsNothing);
+        if (type == SessionType.open) {
+          expect(find.byType(SessionEndScreen), findsOneWidget);
+        } else {
+          expect(find.byType(SessionEndScreen), findsNothing);
+          expect(
+            find.byType(HomeScreen),
+            findsOneWidget,
+            reason: 'opened there',
+          );
+        }
         expect(h.feedback.verdicts, verdicts, reason: 'nothing judged');
         await h.close();
       });

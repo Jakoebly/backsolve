@@ -11,8 +11,10 @@ import 'package:backsolve/presentation/providers/database_providers.dart';
 import 'package:backsolve/presentation/providers/live_session_controller.dart';
 import 'package:backsolve/presentation/providers/session_runtime_providers.dart';
 import 'package:backsolve/presentation/screens/home/home_screen.dart';
+import 'package:backsolve/presentation/screens/practice/practice_screen.dart';
 import 'package:backsolve/presentation/screens/session/question_screen.dart';
 import 'package:backsolve/presentation/screens/session/session_end_screen.dart';
+import 'package:backsolve/presentation/screens/session_setup/session_setup_screen.dart';
 import 'package:backsolve/presentation/screens/shell/app_shell.dart';
 import 'package:backsolve/presentation/theme/app_theme.dart';
 import 'package:backsolve/presentation/widgets/answer_pill.dart';
@@ -70,6 +72,8 @@ void main() {
           randomProvider.overrideWithValue(Random(42)),
           monotonicClockProvider.overrideWithValue(FakeMonotonicClock().now),
           answerFeedbackProvider.overrideWithValue(RecordingAnswerFeedback()),
+          // Answers step through feedback by hand.
+          autoAdvanceDelayProvider.overrideWithValue(null),
         ],
         child: const BacksolveApp(),
       ),
@@ -123,12 +127,18 @@ void main() {
     return seen;
   }
 
-  /// Leaves the question screen through the sheet onto the placeholder.
+  /// Opens the end-session sheet and taps "End session".
   Future<void> endSession(WidgetTester tester) async {
     await tapVisible(tester, find.bySemanticsLabel('Back'));
     await tester.tap(find.text('End session'));
     await tester.pumpAndSettle();
-    expect(find.byType(SessionEndScreen), findsOneWidget);
+  }
+
+  /// The question screen is gone without the placeholder: the session was
+  /// cancelled, not finished.
+  void expectCancelled() {
+    expect(find.byType(QuestionScreen), findsNothing);
+    expect(find.byType(SessionEndScreen), findsNothing);
   }
 
   Future<void> openSetup(WidgetTester tester, Map<String, String> query) async {
@@ -143,7 +153,7 @@ void main() {
 
   VoidCallback? startCallback(WidgetTester tester) => tester
       .widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'Start Session'),
+        find.widgetWithText(PrimaryButton, 'Start session'),
       )
       .onPressed;
 
@@ -211,7 +221,7 @@ void main() {
         SessionSetupParams.mode: 'category',
         SessionSetupParams.category: 'big_numbers',
       });
-      await tester.tap(find.text('Start Session'));
+      await tester.tap(find.text('Start session'));
       await tester.pumpAndSettle();
       expect(find.text('Question answering is coming soon'), findsOneWidget);
       expect(find.byType(QuestionScreen), findsNothing);
@@ -225,7 +235,7 @@ void main() {
         SessionSetupParams.mode: 'category',
         SessionSetupParams.category: 'growth_cagr',
       });
-      await tester.tap(find.text('Start Session'));
+      await tester.tap(find.text('Start session'));
       await tester.pumpAndSettle();
       expect(find.text('Growth & CAGR (Timed)'), findsOneWidget);
       expect(await sessionCount(tester), before + 1);
@@ -301,7 +311,7 @@ void main() {
       await openSetup(tester, {SessionSetupParams.mode: 'custom'});
       await tapVisible(tester, pickerCard('Percentages'));
       await tapVisible(tester, pickerCard('Margins & Breakeven'));
-      await tapVisible(tester, find.text('Start Session'));
+      await tapVisible(tester, find.text('Start session'));
       expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
       final categories = await answerCategories(tester, 10);
       expect(
@@ -315,18 +325,75 @@ void main() {
       await openSetup(tester, {SessionSetupParams.mode: 'custom'});
       await tapVisible(tester, pickerCard('Growth & CAGR'));
       await tapVisible(tester, find.text('Fixed Set'));
-      await tapVisible(tester, find.text('Start Session'));
+      await tapVisible(tester, find.text('Start session'));
       expect(find.text('Growth & CAGR (Fixed)'), findsOneWidget);
       expect(await sessionCount(tester), before + 2);
     });
   });
 
-  testWidgets('after the placeholder, Back to Home lands on Home with the tab '
-      'bar, and system back does not return (scenario 7)', (tester) async {
+  testWidgets('End session cancels a fixed or timed session back to the tab '
+      'it was started from, with no placeholder: Home, or Practice also past '
+      'Session Setup', (tester) async {
     await onApp(tester, () async {
+      // Home's play: a timed session, one answer in.
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       await tester.pumpAndSettle();
+      await answerCategories(tester, 1);
       await endSession(tester);
+      expectCancelled();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(AppShell), findsOneWidget, reason: 'with the nav bar');
+      expect(appRouter.state.uri.path, AppRoutes.homePath);
+
+      // A Practice quick start.
+      await tester.tap(find.text('Practice'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('All categories'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuestionScreen), findsOneWidget);
+      await endSession(tester);
+      expectCancelled();
+      expect(find.byType(PracticeScreen), findsOneWidget);
+      expect(appRouter.state.uri.path, AppRoutes.practicePath);
+
+      // Session Setup's Start (opened from Practice), in a fixed set: back
+      // on the Practice tab, Session Setup closed too.
+      await openSetup(tester, {
+        SessionSetupParams.mode: 'category',
+        SessionSetupParams.category: 'percentages',
+      });
+      await tapVisible(tester, find.text('Fixed Set'));
+      await tapVisible(tester, find.text('Start session'));
+      expect(find.text('Percentages (Fixed)'), findsOneWidget);
+      await endSession(tester);
+      expectCancelled();
+      expect(find.byType(SessionSetupScreen), findsNothing);
+      expect(find.byType(PracticeScreen), findsOneWidget);
+      expect(find.byType(AppShell), findsOneWidget, reason: 'with the nav bar');
+      expect(appRouter.state.uri.path, AppRoutes.practicePath);
+
+      // System back from there does not reopen anything that was closed.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(SessionSetupScreen), findsNothing);
+      expect(find.byType(QuestionScreen), findsNothing);
+    });
+  });
+
+  testWidgets('ending an open session shows the placeholder; Back to Home '
+      'lands on Home with the tab bar, and system back does not return '
+      '(scenario 7)', (tester) async {
+    await onApp(tester, () async {
+      await openSetup(tester, {
+        SessionSetupParams.mode: 'category',
+        SessionSetupParams.category: 'percentages',
+      });
+      await tapVisible(tester, find.text('Open'));
+      await tapVisible(tester, find.text('Start session'));
+      expect(find.text('Percentages (Open)'), findsOneWidget);
+      await endSession(tester);
+      expect(find.byType(SessionEndScreen), findsOneWidget);
+      expect(find.byType(QuestionScreen), findsNothing);
 
       await tester.tap(find.text('Back to Home'));
       await tester.pumpAndSettle();

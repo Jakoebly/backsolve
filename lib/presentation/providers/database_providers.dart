@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
 import '../../data/repositories/category_repository.dart';
+import '../../data/repositories/quick_start_repository.dart';
 import '../../data/repositories/session_repository.dart';
 
 /// The opened database; `main()` overrides this with the real instance.
@@ -17,6 +18,10 @@ final categoryRepositoryProvider = Provider<CategoryRepository>(
 
 final sessionRepositoryProvider = Provider<SessionRepository>(
   (ref) => SessionRepository(ref.watch(appDatabaseProvider)),
+);
+
+final quickStartRepositoryProvider = Provider<QuickStartRepository>(
+  (ref) => QuickStartRepository(ref.watch(appDatabaseProvider)),
 );
 
 /// The wall clock; overridable in tests.

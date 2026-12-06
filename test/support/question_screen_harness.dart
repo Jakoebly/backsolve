@@ -8,6 +8,7 @@ import 'package:backsolve/presentation/navigation/session_route_params.dart';
 import 'package:backsolve/presentation/providers/database_providers.dart';
 import 'package:backsolve/presentation/providers/live_session_controller.dart';
 import 'package:backsolve/presentation/providers/session_runtime_providers.dart';
+import 'package:backsolve/presentation/screens/session/question_view.dart';
 import 'package:backsolve/presentation/widgets/answer_row.dart';
 import 'package:backsolve/presentation/widgets/keypad.dart';
 import 'package:backsolve/presentation/widgets/primary_button.dart';
@@ -27,6 +28,10 @@ import 'recording_answer_feedback.dart';
 /// to [feedback], so no test touches the audio plugin. End every test with
 /// [close]: it returns the shared router to Home and disposes the tree so
 /// drift's cleanup timer fires inside the test.
+///
+/// Auto-advance is off unless a test opens with `autoAdvance: true`:
+/// settling the screen would otherwise run the feedback countdown out and
+/// move on by itself.
 class QuestionScreenHarness {
   QuestionScreenHarness._(this.tester, this.config);
 
@@ -40,12 +45,14 @@ class QuestionScreenHarness {
   final FakeMonotonicClock clock = FakeMonotonicClock();
 
   /// Pumps the app on [db] at [size] (1 px per dp) and opens [config].
+  /// With [autoAdvance], feedback moves on after the app's real delay.
   static Future<QuestionScreenHarness> open(
     WidgetTester tester, {
     required AppDatabase db,
     required SessionConfig config,
     int seed = 42,
     Size size = const Size(360, 800),
+    bool autoAdvance = false,
   }) async {
     tester.view
       ..physicalSize = size
@@ -61,6 +68,7 @@ class QuestionScreenHarness {
           randomProvider.overrideWithValue(Random(seed)),
           monotonicClockProvider.overrideWithValue(harness.clock.now),
           answerFeedbackProvider.overrideWithValue(harness.feedback),
+          if (!autoAdvance) autoAdvanceDelayProvider.overrideWithValue(null),
         ],
         child: const BacksolveApp(),
       ),
@@ -95,9 +103,18 @@ class QuestionScreenHarness {
   AnswerRowState get answerRow =>
       tester.widget<AnswerRow>(find.byType(AnswerRow)).state;
 
+  /// The question screen's primary button (not the end-session sheet's).
+  Finder get _primary => find.descendant(
+    of: find.byType(QuestionView),
+    matching: find.byType(PrimaryButton),
+  );
+
   /// The primary button's label and whether it is enabled.
-  PrimaryButton get primaryButton =>
-      tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+  PrimaryButton get primaryButton => tester.widget<PrimaryButton>(_primary);
+
+  /// The elapsed share of the auto-advance countdown in the primary button,
+  /// or `null` while it shows none.
+  double? get countdown => primaryButton.countdown?.value;
 
   /// Taps the keypad key labelled [c]: a digit, `.`, or `<` for backspace.
   Future<void> tapKey(String c) async {
@@ -141,10 +158,16 @@ class QuestionScreenHarness {
     }
   }
 
-  /// Taps the primary button (Submit, Next question or Finish) once.
-  Future<void> tapPrimary() async {
-    await _tapVisible(find.byType(PrimaryButton));
-    await tester.pumpAndSettle();
+  /// Taps the primary button (Submit, Next question or Finish) once, then
+  /// lets the result settle, or with `settle: false` pumps one frame only
+  /// (a running countdown never settles before it runs out).
+  Future<void> tapPrimary({bool settle = true}) async {
+    await _tapVisible(_primary);
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
   }
 
   /// The answer on screen as it would be typed: the shown answer, no commas.

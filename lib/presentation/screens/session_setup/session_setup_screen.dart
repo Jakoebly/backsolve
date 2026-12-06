@@ -19,8 +19,11 @@ import 'unknown_preset_screen.dart';
 /// Session Setup (`docs/mockups_screens/session_setup.png`, FR-019–FR-023,
 /// FR-025): the back control and the preset's title, then — for a custom
 /// session only — the CATEGORIES picker, the SESSION TYPE cards, the
-/// DIFFICULTY and ANSWERS controls with their helper lines, and the Start
-/// button pinned below the scrolling body. [kind] and
+/// DIFFICULTY and ANSWERS controls with their helper lines, and the button
+/// pinned below the scrolling body: "Start session", or "Save settings" for
+/// the Mixed session and Weak spots quick starts, which store the
+/// selections as the card's settings and close (user request, 2026-12-01).
+/// [kind] and
 /// [categoryId] come from the route's query parameters; a preset that
 /// cannot be built (unknown category id) shows [UnknownPresetScreen].
 ///
@@ -34,6 +37,10 @@ class SessionSetupScreen extends ConsumerWidget {
   final String? categoryId;
 
   PresetKey get presetKey => (kind: kind, categoryId: categoryId);
+
+  /// The Mixed session and Weak spots quick starts save their settings here
+  /// instead of starting a session.
+  bool get _savesQuickStart => QuickStartSettings.kinds.contains(kind);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,9 +74,18 @@ class SessionSetupScreen extends ConsumerWidget {
                 AppSpacing.lg,
                 AppSpacing.lg,
               ),
-              child: loaded == null
-                  ? const PrimaryButton(label: 'Start Session', onPressed: null)
-                  : _StartButton(presetKey: presetKey),
+              child: switch ((loaded, _savesQuickStart)) {
+                (null, true) => const PrimaryButton(
+                  label: _SaveButton.label,
+                  onPressed: null,
+                ),
+                (null, false) => const PrimaryButton(
+                  label: _StartButton.label,
+                  onPressed: null,
+                ),
+                (_, true) => _SaveButton(presetKey: presetKey),
+                (_, false) => _StartButton(presetKey: presetKey),
+              },
             ),
           ],
         ),
@@ -219,7 +235,7 @@ class _Sections extends ConsumerWidget {
   }
 }
 
-/// "Start Session" (FR-025, feature 003 FR-004/FR-006): persists the
+/// "Start session" (FR-025, feature 003 FR-004/FR-006): persists the
 /// session and opens the question screen above this one. A selection with
 /// no category that has questions persists nothing and shows the "coming
 /// soon" sheet instead; dismissing it leaves the user here with the
@@ -227,6 +243,8 @@ class _Sections extends ConsumerWidget {
 /// flight (FR-020).
 class _StartButton extends ConsumerWidget {
   const _StartButton({required this.presetKey});
+
+  static const label = 'Start session';
 
   final PresetKey presetKey;
 
@@ -238,7 +256,7 @@ class _StartButton extends ConsumerWidget {
       sessionSetupControllerProvider(presetKey).notifier,
     );
     return PrimaryButton(
-      label: 'Start Session',
+      label: label,
       onPressed: controller.canStart
           ? () => launchSession(
               context,
@@ -247,6 +265,35 @@ class _StartButton extends ConsumerWidget {
               persist: controller.start,
             )
           : null,
+    );
+  }
+}
+
+/// "Save settings" for the Mixed session and Weak spots quick starts (user
+/// request, 2026-12-01): stores the selections as the card's settings and
+/// closes Session Setup, back to Practice, where the card's chip shows
+/// them and a tap on the card starts them. Disabled while saving.
+class _SaveButton extends ConsumerWidget {
+  const _SaveButton({required this.presetKey});
+
+  static const label = 'Save settings';
+
+  final PresetKey presetKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(sessionSetupControllerProvider(presetKey));
+    final controller = ref.watch(
+      sessionSetupControllerProvider(presetKey).notifier,
+    );
+    return PrimaryButton(
+      label: label,
+      onPressed: state.isSaving
+          ? null
+          : () async {
+              await controller.saveQuickStart();
+              if (context.mounted) context.pop();
+            },
     );
   }
 }

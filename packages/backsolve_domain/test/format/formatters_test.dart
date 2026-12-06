@@ -82,22 +82,45 @@ void main() {
       );
     });
 
-    test('takes the level from a fixed difficulty', () {
+    test('names a fixed difficulty and takes its level', () {
       final config = defaults().copyWith(
         difficulty: const FixedDifficultySetting(DifficultyLevel.l2),
       );
-      expect(quickStartSummary(config), '60 seconds · L2 · L2');
+      expect(quickStartSummary(config), '60 seconds · fixed · L2');
+    });
+
+    test('shows saved quick start settings: 20 questions, open', () {
+      expect(
+        quickStartSummary(defaults().copyWith(type: SessionType.fixedSet)),
+        '20 questions · adaptive · L4',
+      );
+      expect(
+        quickStartSummary(defaults().copyWith(type: SessionType.open)),
+        'open · adaptive · L4',
+      );
     });
   });
 
   group('settingsChip', () {
-    test('"60s · adaptive · exact" for the default config', () {
-      expect(settingsChip(defaults()), '60s · adaptive · exact');
+    test('"Timed · Adaptive · Exact" for the default config', () {
+      expect(settingsChip(defaults()), 'Timed · Adaptive · Exact');
     });
 
     test('reflects a changed answer mode', () {
       final config = defaults().copyWith(answerMode: AnswerMode.estimation);
-      expect(settingsChip(config), '60s · adaptive · estimation');
+      expect(settingsChip(config), 'Timed · Adaptive · Estimation');
+    });
+
+    test('names each session type and shows a fixed level', () {
+      final fixed = defaults().copyWith(
+        type: SessionType.fixedSet,
+        difficulty: const FixedDifficultySetting(DifficultyLevel.l2),
+      );
+      expect(settingsChip(fixed), 'Fixed · L2 · Exact');
+      expect(
+        settingsChip(defaults().copyWith(type: SessionType.open)),
+        'Open · Adaptive · Exact',
+      );
     });
   });
 

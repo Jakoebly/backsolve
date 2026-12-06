@@ -18,6 +18,7 @@ export 'src/models/category_definition.dart';
 export 'src/models/difficulty_level.dart';
 export 'src/models/difficulty_setting.dart';
 export 'src/models/preset_kind.dart';
+export 'src/models/quick_start_settings.dart';
 export 'src/models/session.dart';
 export 'src/models/session_config.dart';
 export 'src/models/session_preset.dart';
