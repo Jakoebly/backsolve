@@ -828,4 +828,41 @@ void main() {
       );
     });
   });
+
+  testWidgets("opening and leaving Practice's entries changes no stored data", (
+    tester,
+  ) async {
+    // Rows as text: the generated `CategoryRow ==` compares the converted
+    // level history list by identity, so two reads of the same data would
+    // never be equal. `toString()` lists every field and every level change.
+    Future<List<String>> snapshot() async => (await tester.runAsync(
+      () async => <String>[
+        for (final row in await db.select(db.categories).get()) '$row',
+        for (final row in await db.select(db.quickStarts).get()) '$row',
+        for (final row in await db.select(db.sessions).get()) '$row',
+      ],
+    ))!;
+
+    await onPractice(tester, () async {
+      final before = await snapshot();
+      for (final target in [
+        strip('Mixed session'),
+        strip('Weak spots'),
+        categoryTile('Percentages'),
+        multipleTile,
+      ]) {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+        expect(find.byType(SessionSetupScreen), findsOneWidget);
+        await tester.tap(find.byType(SetupBackButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(PracticeScreen), findsOneWidget);
+      }
+      final after = await snapshot();
+      expect(before, isNotEmpty);
+      expect(after, before);
+    });
+  });
 }
