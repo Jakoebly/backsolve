@@ -20,19 +20,22 @@ import '../../widgets/section_label.dart';
 /// categories tile. Each entry opens Session Setup through the route table
 /// (FR-018).
 ///
-/// Unlike Home this screen **scrolls**, and its tiles always keep the sizes
-/// measured from the mockup. Fitting everything at once was built and then
-/// dropped (user decision, 2026-09-23): at those sizes Practice needs
-/// ~848 dp, about 126 dp more than a Galaxy S23 leaves, so compressing the
-/// tiles to fit made them visibly smaller on every phone and *still*
-/// scrolled on most. Practice is also the one screen whose content grows —
-/// a ninth category adds a whole row (Constitution III) — so a fixed fit
-/// could not survive one anyway. The list scrolls under the floating bottom
-/// bar, which carries an opaque strip so nothing shows through behind it.
+/// The content fits a Galaxy S23 (360 × 780 dp, gesture navigation) with
+/// about 7 dp to spare at the default text size: the tiles are 52 dp
+/// instead of the mockup's 54 and a few gaps are 1–6 dp tighter. Any spare
+/// height stays below the content, which is anchored at the top.
 ///
-/// The grid is built as rows of two, and every tile shares one height H
-/// measured from the real names (`PracticeTile.sharedHeight`), so the rows
-/// stay equal when a name wraps or the text is large.
+/// The scrolling is Home's: when the content fits, a drag over-scrolls, so
+/// the content stretches toward the drag and springs back. When it cannot
+/// fit (more categories, large text, landscape, split screen), it scrolls
+/// for real under the floating bottom bar, whose opaque strip hides what
+/// passes beneath it, and the bottom padding brings the last tile `sm`
+/// clear of the bar.
+///
+/// The grid is built as rows of two, and every tile, Multiple categories
+/// included, shares one height H measured from the real labels
+/// (`PracticeTile.sharedHeight`), so the rows stay equal when a name wraps
+/// or the text is large.
 class PracticeScreen extends ConsumerWidget {
   const PracticeScreen({super.key});
 
@@ -44,40 +47,45 @@ class PracticeScreen extends ConsumerWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: ListView(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: ClampingScrollPhysics(),
+          ),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
             AppSpacing.lg,
             AppSpacing.lg,
-            // Clear the floating bar and its bottom margin, plus the same
-            // gap the grid rows have between them, so the last row never
-            // sits flush against the bar.
+            // Clear the floating bar and its bottom margin, plus `sm`, so
+            // the last tile never sits flush against the bar.
             AppSizes.navBarHeight + AppSpacing.md + AppSpacing.sm,
           ),
-          children: [
-            const Text('Practice', style: AppTextStyles.screenTitle),
-            const SizedBox(height: AppSpacing.sm),
-            const SectionLabel('Quick start'),
-            // practice.png: the shuffle glyph on teal, the bullseye on white.
-            const _QuickStart(
-              kind: PresetKind.all,
-              title: 'Mixed session',
-              subtitle: 'All categories',
-              icon: Icons.shuffle,
-              teal: true,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            const _QuickStart(
-              kind: PresetKind.weakest,
-              title: 'Weak spots',
-              subtitle: 'Your weakest categories',
-              icon: Icons.adjust,
-              teal: false,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            const SectionLabel('Pick categories', spacing: AppSpacing.xs),
-            _PickCategories(categories: categories),
-          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Practice', style: AppTextStyles.screenTitle),
+              const SizedBox(height: AppSpacing.md),
+              const SectionLabel('Quick start', spacing: AppSpacing.xs),
+              // practice.png: the shuffle glyph on teal, the bullseye on white.
+              const _QuickStart(
+                kind: PresetKind.all,
+                title: 'Mixed session',
+                subtitle: 'All categories',
+                icon: Icons.shuffle,
+                teal: true,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              const _QuickStart(
+                kind: PresetKind.weakest,
+                title: 'Weak spots',
+                subtitle: 'Your weakest categories',
+                icon: Icons.adjust,
+                teal: false,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const SectionLabel('Pick categories', spacing: AppSpacing.xs),
+              _PickCategories(categories: categories),
+            ],
+          ),
         ),
       ),
     );

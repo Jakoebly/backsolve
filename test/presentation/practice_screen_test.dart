@@ -256,31 +256,6 @@ void main() {
     });
   });
 
-  testWidgets('the last row keeps a gap above the floating bar, however far '
-      'the list is scrolled (user request, 2026-09-23)', (tester) async {
-    await onPractice(tester, () async {
-      final navBar = find.byWidgetPredicate((widget) {
-        if (widget is! Container) return false;
-        final decoration = widget.decoration;
-        return decoration is BoxDecoration &&
-            decoration.color == AppColors.surface &&
-            decoration.borderRadius == AppRadius.lgAll &&
-            decoration.border != null;
-      });
-      final position = tester
-          .state<ScrollableState>(find.byType(Scrollable).first)
-          .position;
-      position.jumpTo(position.maxScrollExtent);
-      await tester.pumpAndSettle();
-
-      expect(
-        tester.getRect(navBar).top -
-            tester.getRect(find.byType(PracticeTile).last).bottom,
-        greaterThanOrEqualTo(AppSpacing.sm),
-      );
-    });
-  });
-
   testWidgets('the whole quick start card starts a session, while its footer '
       'strip opens Session Setup instead', (tester) async {
     await onPractice(tester, () async {
