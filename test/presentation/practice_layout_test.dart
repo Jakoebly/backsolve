@@ -156,9 +156,10 @@ void main() {
     });
   });
 
-  /// The three phone sizes that fit, with their expected spare height.
+  /// The phone sizes that fit at the default text size. The S23
+  /// (360 × 780) scrolls a little since the quick start cards grew to
+  /// 102 dp (user request); it has its own case below.
   const fitting = [
-    (Size(360, 780), 'S23'),
     (Size(360, 800), 'mockup frame'),
     (Size(412, 892), 'large phone'),
   ];
@@ -166,8 +167,9 @@ void main() {
   /// A small tolerance for laid-out positions.
   const epsilon = 0.01;
 
-  testWidgets('fits at 360 × 780, 360 × 800 and 412 × 892 at the default '
-      'text size', (tester) async {
+  testWidgets('fits at 360 × 800 and 412 × 892 at the default text size', (
+    tester,
+  ) async {
     for (final (size, name) in fitting) {
       await pumpPractice(tester, size, (layout) async {
         final where = '$name $size, spare ${layout.spare} dp';
@@ -194,8 +196,8 @@ void main() {
     }
   });
 
-  testWidgets('a drag stretches and springs back without scrolling at all '
-      'three sizes', (tester) async {
+  testWidgets('a drag stretches and springs back without scrolling at both '
+      'sizes that fit', (tester) async {
     for (final (size, name) in fitting) {
       await pumpPractice(tester, size, (layout) async {
         final where = '$name $size';
@@ -230,6 +232,34 @@ void main() {
         expect(layout.multiple, multiple, reason: where);
       });
     }
+  });
+
+  testWidgets('on the S23 (360 × 780) the screen scrolls by 13 dp and the '
+      'last tile clears the bar', (tester) async {
+    await pumpPractice(tester, const Size(360, 780), (layout) async {
+      final extent = layout.position.maxScrollExtent;
+      // ignore: avoid_print
+      print('Practice scroll extent at 360 × 780: $extent dp');
+      expect(extent, moreOrLessEquals(13, epsilon: epsilon));
+      for (final tile in layout.tiles) {
+        expect(tile.height, AppSizes.practiceTileHeight);
+      }
+      for (final card in layout.cards) {
+        expect(
+          card.height,
+          AppSizes.quickStartHeaderHeight + AppSizes.quickStartFooterHeight,
+        );
+      }
+
+      layout.position.jumpTo(extent);
+      await tester.pumpAndSettle();
+      expect(layout.multipleFinder.hitTestable(), findsOneWidget);
+      expect(
+        layout.multiple.bottom,
+        moreOrLessEquals(layout.bar.top - AppSpacing.sm, epsilon: epsilon),
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('on 412 × 892 the content stays anchored at the top and the '

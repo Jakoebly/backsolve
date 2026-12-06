@@ -10,7 +10,7 @@ import '../support/real_fonts.dart';
 
 /// Every settings summary fits on one line in the footer strip of a
 /// Practice quick start card on a 360 dp wide phone, in real Roboto (the
-/// test font is far wider), and the card keeps its 60 + 34 = 94 dp. The
+/// test font is far wider), and the card keeps its 68 + 34 = 102 dp. The
 /// labels are every session type × adaptive or fixed × answer mode
 /// ("Timed · Adaptive · Estimation" is the longest).
 void main() {
@@ -40,7 +40,7 @@ void main() {
 
   for (final teal in [true, false]) {
     testWidgets('${teal ? 'Mixed session' : 'Weak spots'}: every summary '
-        'takes one line and the card stays 94 dp (${labels.length} labels)', (
+        'takes one line and the card stays 102 dp (${labels.length} labels)', (
       tester,
     ) async {
       if (!fontsLoaded) {

@@ -301,9 +301,9 @@ abstract final class AppSizes {
   // docs/mockups_screens/practice.png (603 × 1333 px inner screen).
 
   /// The minimum height of a Practice quick start card's upper part. The
-  /// mockup measures 95 px → 56.9 dp (12 + 33 + 12); raised to 60 on
-  /// request, paid for by the tighter gaps around the "or" divider.
-  static const double quickStartHeaderHeight = 60;
+  /// mockup measures 95 px → 56.9 dp (12 + 33 + 12); raised to 68 on
+  /// request, which makes Practice scroll a little on a Galaxy S23.
+  static const double quickStartHeaderHeight = 68;
 
   /// The minimum height of a Practice quick start card's footer strip
   /// (57 px → 34.1 dp); kept while the summary is still empty.

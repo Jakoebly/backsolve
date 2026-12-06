@@ -20,12 +20,12 @@ import '../../widgets/section_label.dart';
 /// categories tile. Each entry opens Session Setup through the route table
 /// (FR-018).
 ///
-/// The content fits a Galaxy S23 (360 × 780 dp, gesture navigation) with
-/// about 3 dp to spare at the default text size: the tiles are 52 dp
-/// instead of the mockup's 54 and several gaps are tighter, which leaves
-/// room for quick start cards a little taller than the mockup's (94 dp,
-/// 12 dp apart). Any spare height stays below the content, which is
-/// anchored at the top.
+/// The quick start cards are taller than the mockup's (102 dp instead of
+/// 91, 12 dp apart, on request), the tiles shorter (52 dp instead of 54)
+/// and several gaps tighter. At the default text size the content fits a
+/// 360 × 800 dp phone with about 7 dp to spare; a Galaxy S23 (360 × 780,
+/// gesture navigation) scrolls by about 13 dp. Any spare height stays
+/// below the content, which is anchored at the top.
 ///
 /// The scrolling is Home's: when the content fits, a drag over-scrolls, so
 /// the content stretches toward the drag and springs back. When it cannot
