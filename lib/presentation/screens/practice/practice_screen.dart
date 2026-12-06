@@ -21,9 +21,11 @@ import '../../widgets/section_label.dart';
 /// (FR-018).
 ///
 /// The content fits a Galaxy S23 (360 × 780 dp, gesture navigation) with
-/// about 7 dp to spare at the default text size: the tiles are 52 dp
-/// instead of the mockup's 54 and a few gaps are 1–6 dp tighter. Any spare
-/// height stays below the content, which is anchored at the top.
+/// about 3 dp to spare at the default text size: the tiles are 52 dp
+/// instead of the mockup's 54 and several gaps are tighter, which leaves
+/// room for quick start cards a little taller than the mockup's (94 dp,
+/// 12 dp apart). Any spare height stays below the content, which is
+/// anchored at the top.
 ///
 /// The scrolling is Home's: when the content fits, a drag over-scrolls, so
 /// the content stretches toward the drag and springs back. When it cannot
@@ -73,7 +75,7 @@ class PracticeScreen extends ConsumerWidget {
                 icon: Icons.shuffle,
                 teal: true,
               ),
-              const SizedBox(height: AppSpacing.xs),
+              const SizedBox(height: AppSpacing.sm),
               const _QuickStart(
                 kind: PresetKind.weakest,
                 title: 'Weak spots',
@@ -212,9 +214,9 @@ class _PickCategories extends StatelessWidget {
                 ],
               ),
             ],
-            if (categories.isNotEmpty) const SizedBox(height: AppSpacing.sm),
+            if (categories.isNotEmpty) const SizedBox(height: AppSpacing.xs),
             const _OrDivider(),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.xs),
             PracticeTile(
               label: PracticeTile.multipleCategoriesLabel,
               leadingIcon: Icons.tune,

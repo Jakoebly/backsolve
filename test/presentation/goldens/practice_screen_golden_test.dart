@@ -30,6 +30,8 @@ import '../../support/recording_answer_feedback.dart';
 /// - the section labels keep the app's style (smaller and grey);
 /// - the tiles are 52 dp instead of 54 and several gaps are 1–6 dp
 ///   tighter, so the screen fits a Galaxy S23;
+/// - on request, the quick start cards are taller (94 dp, mockup 91) and
+///   12 dp apart, paid for by 8 dp gaps around the "or" divider;
 /// - Roboto stands in for the mockup's face.
 ///
 /// Regenerate with `flutter test --update-goldens` on this file only, and

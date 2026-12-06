@@ -15,7 +15,7 @@
 ///   its own taps: one tap never does both.
 ///
 /// While the preset is loading both callbacks are null and [summary] is
-/// empty: nothing reacts and the card keeps its shape (90 dp at the default
+/// empty: nothing reacts and the card keeps its shape (94 dp at the default
 /// text size).
 library;
 
