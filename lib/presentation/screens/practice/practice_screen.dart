@@ -9,16 +9,16 @@ import '../../providers/session_preset_provider.dart';
 import '../../providers/session_launcher.dart';
 import '../../providers/session_providers.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/category_card.dart';
 import '../../widgets/custom_session_row.dart';
 import '../../widgets/practice_quick_start_card.dart';
+import '../../widgets/practice_tile.dart';
 import '../../widgets/section_label.dart';
 
 /// Practice (`docs/mockups_screens/practice.png`, FR-012, FR-015–FR-018):
 /// the title, the QUICK START section — the Mixed session and Weak spots
-/// cards — and the CATEGORIES section — the Custom session row followed by
-/// the two-column grid of every stored category in display order. Each
-/// entry opens Session Setup through the route table (FR-018).
+/// cards — and the PICK CATEGORIES section — the Custom session row
+/// followed by the two-column grid of every stored category in display
+/// order. Each entry opens Session Setup through the route table (FR-018).
 ///
 /// Unlike Home this screen **scrolls**, and its tiles always keep the sizes
 /// measured from the mockup. Fitting everything at once was built and then
@@ -30,9 +30,9 @@ import '../../widgets/section_label.dart';
 /// could not survive one anyway. The list scrolls under the floating bottom
 /// bar, which carries an opaque strip so nothing shows through behind it.
 ///
-/// The grid is built as rows of two so each row takes its cards' height
-/// (at least the mockup's) instead of a fixed cell that large fonts would
-/// overflow.
+/// The grid is built as rows of two, and every tile shares one height H
+/// measured from the real names (`PracticeTile.sharedHeight`), so the rows
+/// stay equal when a name wraps or the text is large.
 class PracticeScreen extends ConsumerWidget {
   const PracticeScreen({super.key});
 
@@ -75,28 +75,14 @@ class PracticeScreen extends ConsumerWidget {
               teal: false,
             ),
             const SizedBox(height: AppSpacing.xl),
-            const SectionLabel('Categories'),
+            const SectionLabel('Pick categories'),
             CustomSessionRow(
               onTap: () => openSessionSetup(context, {
                 SessionSetupParams.mode: PresetKind.custom.name,
               }),
             ),
             const SizedBox(height: AppSpacing.sm),
-            for (var row = 0; row < categories.length; row += 2) ...[
-              if (row > 0) const SizedBox(height: AppSpacing.sm),
-              _GridRow(
-                children: [
-                  for (final category in categories.skip(row).take(2))
-                    CategoryCard(
-                      category: category,
-                      onTap: () => openSessionSetup(context, {
-                        SessionSetupParams.mode: PresetKind.category.name,
-                        SessionSetupParams.category: category.id,
-                      }),
-                    ),
-                ],
-              ),
-            ],
+            _PickCategories(categories: categories),
           ],
         ),
       ),
@@ -169,29 +155,61 @@ class _QuickStart extends ConsumerWidget {
   }
 }
 
-/// One row of the two-column grid: equal widths, the row's height shared by
-/// both cards; a lone last card keeps its column width.
-class _GridRow extends StatelessWidget {
-  const _GridRow({required this.children});
+/// The Pick categories grid: every stored category in display order, two
+/// per row, each a name-only [PracticeTile] that opens Session Setup for
+/// that category.
+///
+/// Every tile gets the same height H from [PracticeTile.sharedHeight],
+/// measured from the real names at the real column width, so the rows stay
+/// equal when a name wraps or the text is large. A lone last tile keeps its
+/// column width. With no categories (still loading) there are no rows: no
+/// spinner and no message.
+class _PickCategories extends StatelessWidget {
+  const _PickCategories({required this.categories});
 
-  final List<Widget> children;
+  final List<Category> categories;
 
   @override
   Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (index, child) in children.indexed) ...[
-            if (index > 0) const SizedBox(width: AppSpacing.sm),
-            Expanded(child: child),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columnWidth = (constraints.maxWidth - AppSpacing.xs) / 2;
+        final height = PracticeTile.sharedHeight(
+          context,
+          names: categories.map((category) => category.name),
+          columnWidth: columnWidth,
+          fullWidth: constraints.maxWidth,
+        );
+
+        Widget tile(Category category) => PracticeTile(
+          label: category.name,
+          height: height,
+          onTap: () => openSessionSetup(context, {
+            SessionSetupParams.mode: PresetKind.category.name,
+            SessionSetupParams.category: category.id,
+          }),
+        );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var row = 0; row < categories.length; row += 2) ...[
+              if (row > 0) const SizedBox(height: AppSpacing.xs),
+              Row(
+                children: [
+                  Expanded(child: tile(categories[row])),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: row + 1 < categories.length
+                        ? tile(categories[row + 1])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ],
           ],
-          if (children.length == 1) ...[
-            const SizedBox(width: AppSpacing.sm),
-            const Expanded(child: SizedBox.shrink()),
-          ],
-        ],
-      ),
+        );
+      },
     );
   }
 }

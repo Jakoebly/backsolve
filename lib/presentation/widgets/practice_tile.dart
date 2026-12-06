@@ -43,7 +43,11 @@ class PracticeTile extends StatelessWidget {
   final VoidCallback onTap;
 
   static const double _paddingStart = AppSpacing.sm;
-  static const double _paddingEnd = AppSpacing.xs;
+  /// `xxs`, not the mockup's `xs`: Roboto Bold lays out "Division &
+  /// Ratios" at 118.3 dp, so `xs` (116 dp of text at 360 dp) would wrap a
+  /// name the mockup keeps on one line. The chevron glyph's own inset still
+  /// leaves it about 11 dp from the border.
+  static const double _paddingEnd = AppSpacing.xxs;
   static const double _paddingVertical = AppSpacing.xs;
   static const double _leadingGap = AppSpacing.sm;
 

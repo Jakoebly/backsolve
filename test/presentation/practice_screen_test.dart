@@ -13,17 +13,16 @@ import 'package:backsolve/presentation/screens/practice/practice_screen.dart';
 import 'package:backsolve/presentation/screens/session/question_screen.dart';
 import 'package:backsolve/presentation/screens/session_setup/session_setup_screen.dart';
 import 'package:backsolve/presentation/theme/app_theme.dart';
-import 'package:backsolve/presentation/widgets/category_card.dart';
 import 'package:backsolve/presentation/widgets/custom_session_row.dart';
 import 'package:backsolve/data/repositories/session_repository.dart';
 import 'package:backsolve/presentation/widgets/play_button.dart';
 import 'package:backsolve/presentation/widgets/practice_quick_start_card.dart';
+import 'package:backsolve/presentation/widgets/practice_tile.dart';
 import 'package:backsolve/presentation/widgets/setup_back_button.dart';
 import 'package:backsolve_domain/backsolve_domain.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -31,22 +30,22 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/fake_monotonic_clock.dart';
 import '../support/recording_answer_feedback.dart';
 
-/// Practice on a seeded in-memory database (US2). The expected badges are
-/// the category rows of `lib/data/seed/seed_data.dart`.
+/// Practice on a seeded in-memory database. The expected names are the
+/// category rows of `lib/data/seed/seed_data.dart`, in display order.
 void main() {
   late AppDatabase db;
   final now = DateTime(2026, 9, 16, 15, 30);
 
-  /// Name, seeded level and seeded average time, in FR-017 order.
+  /// The seeded category names, in display order.
   const expectedCards = [
-    ('Percentages', 'Level 5', '3.8s'),
-    ('Multiplication', 'Level 4', '4.9s'),
-    ('Division & Ratios', 'Level 3', '6.2s'),
-    ('Fractions to %', 'Level 4', '5.5s'),
-    ('Growth & CAGR', 'Level 2', '9.1s'),
-    ('Margins & Breakeven', 'Level 3', '6.8s'),
-    ('Big Numbers', 'Level 4', '4.4s'),
-    ('Estimation', 'Level 3', '7.4s'),
+    'Percentages',
+    'Multiplication',
+    'Division & Ratios',
+    'Fractions to %',
+    'Growth & CAGR',
+    'Margins & Breakeven',
+    'Big Numbers',
+    'Estimation',
   ];
 
   setUp(() async {
@@ -125,6 +124,42 @@ void main() {
   Finder playOf(String title) =>
       find.descendant(of: quickStart(title), matching: find.byType(PlayButton));
 
+  /// Every category tile (the Multiple categories tile has a leading icon).
+  final categoryTiles = find.byWidgetPredicate(
+    (widget) => widget is PracticeTile && widget.leadingIcon == null,
+  );
+
+  /// The category tile labelled [name].
+  Finder categoryTile(String name) => find.byWidgetPredicate(
+    (widget) =>
+        widget is PracticeTile &&
+        widget.leadingIcon == null &&
+        widget.label == name,
+  );
+
+  /// Adds a category row after the seeded ones (outside the fake-async
+  /// zone, where a direct database await would hang).
+  Future<void> addCategory(
+    WidgetTester tester,
+    String id,
+    String name,
+    int displayOrder,
+  ) => tester.runAsync(
+    () => db
+        .into(db.categories)
+        .insert(
+          CategoriesCompanion.insert(
+            id: id,
+            name: name,
+            displayOrder: displayOrder,
+            level: 1,
+            accuracy: 50,
+            avgAnswerSeconds: 5,
+            levelHistory: const [],
+          ),
+        ),
+  );
+
   testWidgets('shows the title and the CATEGORIES section as in practice.png '
       '(FR-012, FR-015, US2 scenarios 1–2)', (tester) async {
     await onPractice(tester, () async {
@@ -136,7 +171,7 @@ void main() {
       );
       expect(find.text('Backsolve'), findsNothing);
 
-      expect(find.text('CATEGORIES'), findsOneWidget);
+      expect(find.text('PICK CATEGORIES'), findsOneWidget);
       expect(find.byType(CustomSessionRow), findsOneWidget);
       expect(find.text('Custom session'), findsOneWidget);
       expect(find.text('Pick the categories to include'), findsOneWidget);
@@ -152,67 +187,47 @@ void main() {
 
       // The row comes before the grid.
       final row = tester.getRect(find.byType(CustomSessionRow));
-      final firstCard = tester.getRect(find.byType(CategoryCard).first);
+      final firstCard = tester.getRect(categoryTiles.first);
       expect(firstCard.top, greaterThan(row.bottom));
     });
   });
 
-  testWidgets('lists the eight seeded categories in spec order with their '
-      'level and time badges (FR-016, FR-017, SC-005)', (tester) async {
+  testWidgets('lists the eight seeded categories in order, names only '
+      '(FR-016, US2 scenario 2)', (tester) async {
     await onPractice(tester, () async {
-      final cards = tester
-          .widgetList<CategoryCard>(find.byType(CategoryCard))
-          .toList();
-      expect(cards.map((card) => card.category.name), [
-        for (final (name, _, _) in expectedCards) name,
-      ]);
+      final tiles = tester.widgetList<PracticeTile>(categoryTiles).toList();
+      expect(tiles.map((tile) => tile.label), expectedCards);
 
-      for (final (name, level, time) in expectedCards) {
-        final card = find.widgetWithText(CategoryCard, name);
-        expect(card, findsOneWidget, reason: name);
-        expect(
-          find.descendant(of: card, matching: find.text(level)),
-          findsOneWidget,
-          reason: '$name level badge',
+      for (final name in expectedCards) {
+        final tile = categoryTile(name);
+        expect(tile, findsOneWidget, reason: name);
+        final chevron = find.descendant(
+          of: tile,
+          matching: find.byIcon(Icons.chevron_right),
         );
+        expect(chevron, findsOneWidget, reason: '$name chevron');
         expect(
-          find.descendant(of: card, matching: find.text(time)),
-          findsOneWidget,
-          reason: '$name time badge',
+          tester.widget<Icon>(chevron).color,
+          AppColors.primary,
+          reason: '$name chevron colour',
         );
       }
-      expect(find.byIcon(Icons.signal_cellular_alt), findsNWidgets(8));
-      expect(find.byIcon(Icons.timer), findsNWidgets(8));
+      expect(find.textContaining(RegExp(r'^Level \d')), findsNothing);
+      expect(find.textContaining(RegExp(r'^\d+(\.\d)?s$')), findsNothing);
+      expect(find.byIcon(Icons.signal_cellular_alt), findsNothing);
+      expect(find.byIcon(Icons.timer), findsNothing);
 
-      // Two columns: the first two cards share a row, the third starts the
+      // Two columns: the first two tiles share a row, the third starts the
       // next one.
       final rects = [
-        for (final card in find.byType(CategoryCard).evaluate())
-          tester.getRect(find.byWidget(card.widget)),
+        for (final tile in categoryTiles.evaluate())
+          tester.getRect(find.byWidget(tile.widget)),
       ];
       expect(rects[0].top, rects[1].top);
       expect(rects[1].left, greaterThan(rects[0].right));
       expect(rects[2].top, greaterThan(rects[0].bottom));
       expect(rects[2].left, rects[0].left);
       expect(tester.takeException(), isNull, reason: 'no overflow');
-    });
-  });
-
-  testWidgets('the tiles are as tall as their tokens say (AppSizes)', (
-    tester,
-  ) async {
-    await onPractice(tester, () async {
-      expect(
-        tester.getSize(find.byType(CustomSessionRow)).height,
-        greaterThanOrEqualTo(AppSizes.customSessionRowHeight),
-      );
-      for (var i = 0; i < 8; i++) {
-        expect(
-          tester.getSize(find.byType(CategoryCard).at(i)).height,
-          greaterThanOrEqualTo(AppSizes.categoryCardHeight),
-          reason: 'card $i',
-        );
-      }
     });
   });
 
@@ -235,8 +250,8 @@ void main() {
 
       expect(
         tester.getRect(navBar).top -
-            tester.getRect(find.byType(CategoryCard).last).bottom,
-        AppSpacing.sm,
+            tester.getRect(find.byType(PracticeTile).last).bottom,
+        greaterThanOrEqualTo(AppSpacing.sm),
       );
     });
   });
@@ -386,40 +401,22 @@ void main() {
     });
   });
 
-  testWidgets('long names stay on one line inside the card (edge case '
-      '"long category names")', (tester) async {
+  testWidgets('a category tile opens Session Setup titled with that '
+      'category; back returns (FR-003)', (tester) async {
     await onPractice(tester, () async {
-      for (final name in ['Margins & Breakeven', 'Division & Ratios']) {
-        final text = find.text(name);
-        final textRect = tester.getRect(text);
-        final cardRect = tester.getRect(
-          find.widgetWithText(CategoryCard, name),
-        );
-        expect(textRect.left, greaterThanOrEqualTo(cardRect.left));
-        expect(textRect.right, lessThanOrEqualTo(cardRect.right));
-        final painter = tester.renderObject<RenderParagraph>(text);
-        expect(painter.didExceedMaxLines, isFalse, reason: name);
-      }
-    });
-  });
-
-  testWidgets('a category card opens Session Setup titled with that '
-      'category; back returns (FR-018, FR-004, US2 scenarios 5–6)', (
-    tester,
-  ) async {
-    await onPractice(tester, () async {
+      await tester.ensureVisible(find.text('Margins & Breakeven'));
       await tester.tap(find.text('Margins & Breakeven'));
       await tester.pumpAndSettle();
       expect(find.byType(SessionSetupScreen), findsOneWidget);
       expect(find.text('Margins & Breakeven'), findsOneWidget);
-      expect(find.text('CATEGORIES'), findsNothing);
+      expect(find.text('PICK CATEGORIES'), findsNothing);
       expect(find.text('SESSION TYPE'), findsOneWidget);
 
       await tester.tap(find.byType(SetupBackButton));
       await tester.pumpAndSettle();
       expect(find.byType(SessionSetupScreen), findsNothing);
-      expect(find.text('CATEGORIES'), findsOneWidget);
-      expect(find.byType(CategoryCard), findsNWidgets(8));
+      expect(find.text('PICK CATEGORIES'), findsOneWidget);
+      expect(categoryTiles, findsNWidgets(8));
     });
   });
 
@@ -646,6 +643,108 @@ void main() {
           reason: title,
         );
       }
+    });
+  });
+
+  group('category tiles', () {
+    testWidgets('every category tile opens Session Setup for its category, '
+        'from the label and from the chevron', (tester) async {
+      final ids = (await tester.runAsync(
+        () =>
+            (db.select(db.categories)
+                  ..orderBy([(c) => OrderingTerm.asc(c.displayOrder)]))
+                .map((row) => row.id)
+                .get(),
+      ))!;
+      expect(ids, hasLength(expectedCards.length));
+
+      await onPractice(tester, () async {
+        for (final (index, name) in expectedCards.indexed) {
+          final tile = categoryTile(name);
+          for (final target in [
+            find.descendant(of: tile, matching: find.text(name)),
+            find.descendant(
+              of: tile,
+              matching: find.byIcon(Icons.chevron_right),
+            ),
+          ]) {
+            await tester.ensureVisible(target);
+            await tester.pumpAndSettle();
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+            expect(
+              find.byType(SessionSetupScreen),
+              findsOneWidget,
+              reason: name,
+            );
+            expect(appRouter.state.uri.queryParameters, {
+              SessionSetupParams.mode: 'category',
+              SessionSetupParams.category: ids[index],
+            }, reason: name);
+
+            await tester.tap(find.byType(SetupBackButton));
+            await tester.pumpAndSettle();
+            expect(find.byType(PracticeScreen), findsOneWidget);
+          }
+        }
+      });
+    });
+
+    testWidgets('with nine categories the lone last tile keeps its column '
+        'width and the shared height', (tester) async {
+      await addCategory(tester, 'mental_math', 'Mental Math', 9);
+      await onPractice(tester, () async {
+        expect(categoryTiles, findsNWidgets(9));
+        final rects = [
+          for (var i = 0; i < 9; i++) tester.getRect(categoryTiles.at(i)),
+        ];
+        expect(rects[8].left, rects[0].left);
+        expect(rects[8].width, rects[0].width);
+        for (final rect in rects) {
+          expect(rect.height, rects[0].height);
+        }
+        expect(rects[8].top, greaterThan(rects[7].bottom), reason: 'own row');
+        expect(tester.takeException(), isNull);
+      });
+    });
+
+    testWidgets('at text scale 2.0 every tile grows to one shared height', (
+      tester,
+    ) async {
+      // Practice on its own: in the test font the shell's bottom bar labels
+      // overflow at 2.0, and the bar is not part of this screen.
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            clockProvider.overrideWithValue(() => now),
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            home: const PracticeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Estimation'), 200);
+      await tester.pumpAndSettle();
+
+      final heights = {
+        for (final tile in find.byType(PracticeTile).evaluate())
+          tester.getSize(find.byWidget(tile.widget)).height,
+      };
+      expect(find.byType(PracticeTile), findsAtLeastNWidgets(8));
+      expect(heights, hasLength(1), reason: 'one shared height: $heights');
+      expect(heights.single, greaterThan(AppSizes.practiceTileHeight));
+      expect(tester.takeException(), isNull, reason: 'no overflow');
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 1));
     });
   });
 }
