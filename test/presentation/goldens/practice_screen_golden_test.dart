@@ -32,9 +32,6 @@ import '../../support/recording_answer_feedback.dart';
 ///   tighter;
 /// - on request, the quick start cards are taller (102 dp, mockup 91) and
 ///   12 dp apart, with 8 dp gaps around the "or" divider;
-/// - on request, each card shows one label in the tiles' name style,
-///   centred beside its icon: "All categories" (no "Mixed session" title)
-///   and "Weak spots" (no "Your weakest categories" subtitle);
 /// - Roboto stands in for the mockup's face.
 ///
 /// Regenerate with `flutter test --update-goldens` on this file only, and

@@ -62,7 +62,10 @@ void main() {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: Center(
                   child: PracticeQuickStartCard(
-                    label: teal ? 'All categories' : 'Weak spots',
+                    title: teal ? 'Mixed session' : 'Weak spots',
+                    subtitle: teal
+                        ? 'All categories'
+                        : 'Your weakest categories',
                     icon: teal ? Icons.shuffle : Icons.track_changes,
                     teal: teal,
                     summary: label,

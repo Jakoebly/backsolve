@@ -2,8 +2,8 @@
 /// (white). Home keeps its own `QuickStartCard`; the two share tokens, not
 /// a widget, because they have almost no structure in common.
 ///
-/// The upper part holds the icon tile, a single [label] in the tiles' name
-/// style, centred beside it, and the play circle. Below it, a full-width footer strip shows the saved
+/// The upper part holds the icon tile, the title over the subtitle and the
+/// play circle. Below it, a full-width footer strip shows the saved
 /// settings ([summary]) behind a tune glyph and ends in a chevron.
 ///
 /// Two tap targets:
@@ -27,7 +27,8 @@ import 'play_button.dart';
 class PracticeQuickStartCard extends StatelessWidget {
   const PracticeQuickStartCard({
     super.key,
-    required this.label,
+    required this.title,
+    required this.subtitle,
     required this.icon,
     required this.teal,
     required this.summary,
@@ -35,9 +36,8 @@ class PracticeQuickStartCard extends StatelessWidget {
     required this.onEditSettings,
   });
 
-  /// "All categories" (Mixed session) or "Weak spots". Also names the
-  /// footer strip for screen readers ("‹label› settings").
-  final String label;
+  final String title;
+  final String subtitle;
   final IconData icon;
 
   /// Teal (Mixed session) or white with a border (Weak spots).
@@ -101,13 +101,26 @@ class PracticeQuickStartCard extends StatelessWidget {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
-                      child: Text(
-                        label,
-                        style: teal
-                            ? AppTextStyles.categoryName.copyWith(
-                                color: AppColors.onPrimary,
-                              )
-                            : AppTextStyles.categoryName,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: teal
+                                ? AppTextStyles.optionTitle.copyWith(
+                                    color: AppColors.onPrimary,
+                                  )
+                                : AppTextStyles.optionTitle,
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            subtitle,
+                            style: teal
+                                ? AppTextStyles.quickStartSummary
+                                : AppTextStyles.subtitle,
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -121,7 +134,7 @@ class PracticeQuickStartCard extends StatelessWidget {
               ),
             ),
             _FooterStrip(
-              label: label,
+              title: title,
               summary: summary,
               teal: teal,
               onTap: onEditSettings,
@@ -138,13 +151,13 @@ class PracticeQuickStartCard extends StatelessWidget {
 /// foreground decoration, painted inside the strip, so it adds no height.
 class _FooterStrip extends StatelessWidget {
   const _FooterStrip({
-    required this.label,
+    required this.title,
     required this.summary,
     required this.teal,
     required this.onTap,
   });
 
-  final String label;
+  final String title;
   final String summary;
   final bool teal;
   final VoidCallback? onTap;
@@ -196,7 +209,7 @@ class _FooterStrip extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: '$label settings',
+      label: '$title settings',
       value: summary,
       child: teal
           ? strip
