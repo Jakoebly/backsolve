@@ -70,16 +70,14 @@ class PracticeScreen extends ConsumerWidget {
               // practice.png: the shuffle glyph on teal, the bullseye on white.
               const _QuickStart(
                 kind: PresetKind.all,
-                title: 'Mixed session',
-                subtitle: 'All categories',
+                label: 'All categories',
                 icon: Icons.shuffle,
                 teal: true,
               ),
               const SizedBox(height: AppSpacing.sm),
               const _QuickStart(
                 kind: PresetKind.weakest,
-                title: 'Weak spots',
-                subtitle: 'Your weakest categories',
+                label: 'Weak spots',
                 icon: Icons.track_changes,
                 teal: false,
               ),
@@ -110,15 +108,13 @@ void openSessionSetup(BuildContext context, Map<String, String> params) {
 class _QuickStart extends ConsumerWidget {
   const _QuickStart({
     required this.kind,
-    required this.title,
-    required this.subtitle,
+    required this.label,
     required this.icon,
     required this.teal,
   });
 
   final PresetKind kind;
-  final String title;
-  final String subtitle;
+  final String label;
   final IconData icon;
   final bool teal;
 
@@ -145,8 +141,7 @@ class _QuickStart extends ConsumerWidget {
     final ready = preset != null && config != null;
 
     return PracticeQuickStartCard(
-      title: title,
-      subtitle: subtitle,
+      label: label,
       icon: icon,
       teal: teal,
       summary: config == null ? '' : settingsChip(config),

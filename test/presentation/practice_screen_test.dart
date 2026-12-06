@@ -110,18 +110,18 @@ void main() {
   Future<int> sessions(WidgetTester tester) async =>
       (await tester.runAsync(() => SessionRepository(db).countAll()))!;
 
-  /// The quick start card titled [title].
+  /// The quick start card labelled [title].
   Finder quickStart(String title) =>
       find.widgetWithText(PracticeQuickStartCard, title);
 
-  /// The footer strip of the quick start card titled [title], found by its
+  /// The footer strip of the quick start card labelled [title], found by its
   /// semantics label.
   Finder strip(String title) => find.byWidgetPredicate(
     (widget) =>
         widget is Semantics && widget.properties.label == '$title settings',
   );
 
-  /// The play circle of the quick start card titled [title].
+  /// The play circle of the quick start card labelled [title].
   Finder playOf(String title) =>
       find.descendant(of: quickStart(title), matching: find.byType(PlayButton));
 
@@ -256,13 +256,45 @@ void main() {
     });
   });
 
+  testWidgets("each quick start card shows one label in the tiles' style, "
+      'centred beside its icon', (tester) async {
+    await onPractice(tester, () async {
+      expect(find.text('Mixed session'), findsNothing);
+      expect(find.text('Your weakest categories'), findsNothing);
+      for (final (label, icon, colour) in [
+        ('All categories', Icons.shuffle, AppColors.onPrimary),
+        ('Weak spots', Icons.track_changes, AppColors.ink),
+      ]) {
+        final card = quickStart(label);
+        final text = find.descendant(of: card, matching: find.text(label));
+        expect(text, findsOneWidget, reason: label);
+        final style = tester.widget<Text>(text).style!;
+        expect(style.fontSize, AppTextStyles.categoryName.fontSize);
+        expect(style.fontWeight, AppTextStyles.categoryName.fontWeight);
+        expect(style.color, colour, reason: label);
+        // The label and the strip summary are the card's only texts.
+        expect(
+          find.descendant(of: card, matching: find.byType(Text)),
+          findsNWidgets(2),
+          reason: label,
+        );
+        final glyph = find.descendant(of: card, matching: find.byIcon(icon));
+        expect(
+          tester.getCenter(text).dy,
+          moreOrLessEquals(tester.getCenter(glyph).dy, epsilon: 0.5),
+          reason: '$label centred beside its icon',
+        );
+      }
+    });
+  });
+
   testWidgets('the whole quick start card starts a session, while its footer '
       'strip opens Session Setup instead', (tester) async {
     await onPractice(tester, () async {
       final before = await sessions(tester);
 
       // Anywhere on the card outside the strip starts the session.
-      await tester.tap(find.text('Mixed session'));
+      await tester.tap(find.text('All categories'));
       await tester.pumpAndSettle();
       expect(find.byType(QuestionScreen), findsOneWidget);
       expect(await sessions(tester), before + 1);
@@ -273,7 +305,7 @@ void main() {
 
       // The strip sits deeper in the tree, so it wins its own taps: it is
       // added to the gesture arena first and takes the sweep.
-      await tester.tap(strip('Mixed session'));
+      await tester.tap(strip('All categories'));
       await tester.pumpAndSettle();
       expect(find.text('SESSION TYPE'), findsOneWidget);
       expect(
@@ -298,10 +330,10 @@ void main() {
         return card.summary;
       }
 
-      expect(summary('Mixed session'), 'Timed · Adaptive · Exact');
+      expect(summary('All categories'), 'Timed · Adaptive · Exact');
       expect(summary('Weak spots'), 'Timed · Adaptive · Exact');
 
-      await tester.tap(strip('Mixed session'));
+      await tester.tap(strip('All categories'));
       await tester.pumpAndSettle();
       expect(find.text('Save settings'), findsOneWidget);
       expect(find.text('Start session'), findsNothing);
@@ -315,14 +347,14 @@ void main() {
 
       expect(find.byType(SessionSetupScreen), findsNothing);
       expect(find.byType(PracticeScreen), findsOneWidget);
-      expect(summary('Mixed session'), 'Fixed · L2 · Estimation');
+      expect(summary('All categories'), 'Fixed · L2 · Estimation');
       expect(
         summary('Weak spots'),
         'Timed · Adaptive · Exact',
         reason: 'Weak spots apart',
       );
 
-      await tester.tap(find.text('Mixed session'));
+      await tester.tap(find.text('All categories'));
       await tester.pumpAndSettle();
       expect(find.text('Mixed Categories (Fixed)'), findsOneWidget);
       final config = SessionRouteParams.decode(
@@ -462,8 +494,8 @@ void main() {
           expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
       void weak() {}
 
-      await startFrom(tester, find.text('Mixed session'), mixed);
-      await startFrom(tester, playOf('Mixed session'), mixed);
+      await startFrom(tester, find.text('All categories'), mixed);
+      await startFrom(tester, playOf('All categories'), mixed);
       await startFrom(tester, find.text('Weak spots'), weak);
       await startFrom(tester, playOf('Weak spots'), weak);
     });
@@ -505,7 +537,7 @@ void main() {
       await onPractice(tester, () async {
         final before = await sessions(tester);
         for (final (title, mode) in [
-          ('Mixed session', 'all'),
+          ('All categories', 'all'),
           ('Weak spots', 'weakest'),
         ]) {
           final rect = tester.getRect(strip(title));
@@ -547,7 +579,7 @@ void main() {
         'opens Session Setup; one tap never does both', (tester) async {
       await onPractice(tester, () async {
         final before = await sessions(tester);
-        final rect = tester.getRect(strip('Mixed session'));
+        final rect = tester.getRect(strip('All categories'));
 
         await tester.tapAt(Offset(rect.center.dx, rect.top - 1));
         await tester.pumpAndSettle();
@@ -573,7 +605,7 @@ void main() {
         tester,
         () async {
           final before = await sessions(tester);
-          for (final title in ['Mixed session', 'Weak spots']) {
+          for (final title in ['All categories', 'Weak spots']) {
             final card = tester.widget<PracticeQuickStartCard>(
               quickStart(title),
             );
@@ -589,9 +621,9 @@ void main() {
           }
 
           for (final target in [
-            find.text('Mixed session'),
-            playOf('Mixed session'),
-            strip('Mixed session'),
+            find.text('All categories'),
+            playOf('All categories'),
+            strip('All categories'),
             find.text('Weak spots'),
             playOf('Weak spots'),
             strip('Weak spots'),
@@ -611,12 +643,12 @@ void main() {
         ],
       );
 
-      // A ready card with the same title and subtitle at the same width. Its
-      // summary is one short word: the test font wraps the real summaries,
-      // and a ready card rightly grows with its text.
-      for (final (title, subtitle, icon, teal) in [
-        ('Mixed session', 'All categories', Icons.shuffle, true),
-        ('Weak spots', 'Your weakest categories', Icons.track_changes, false),
+      // A ready card with the same label at the same width. Its summary is
+      // one short word: the test font wraps the real summaries, and a ready
+      // card rightly grows with its text.
+      for (final (title, icon, teal) in [
+        ('All categories', Icons.shuffle, true),
+        ('Weak spots', Icons.track_changes, false),
       ]) {
         final loading = loadingSizes[title]!;
         await tester.pumpWidget(
@@ -627,8 +659,7 @@ void main() {
               child: SizedBox(
                 width: loading.width,
                 child: PracticeQuickStartCard(
-                  title: title,
-                  subtitle: subtitle,
+                  label: title,
                   icon: icon,
                   teal: teal,
                   summary: 'Timed',
@@ -846,7 +877,7 @@ void main() {
     await onPractice(tester, () async {
       final before = await snapshot();
       for (final target in [
-        strip('Mixed session'),
+        strip('All categories'),
         strip('Weak spots'),
         categoryTile('Percentages'),
         multipleTile,
