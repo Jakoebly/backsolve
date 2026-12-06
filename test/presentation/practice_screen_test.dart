@@ -616,7 +616,7 @@ void main() {
       // and a ready card rightly grows with its text.
       for (final (title, subtitle, icon, teal) in [
         ('Mixed session', 'All categories', Icons.shuffle, true),
-        ('Weak spots', 'Your weakest categories', Icons.adjust, false),
+        ('Weak spots', 'Your weakest categories', Icons.track_changes, false),
       ]) {
         final loading = loadingSizes[title]!;
         await tester.pumpWidget(

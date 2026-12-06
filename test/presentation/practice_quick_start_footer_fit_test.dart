@@ -66,7 +66,7 @@ void main() {
                     subtitle: teal
                         ? 'All categories'
                         : 'Your weakest categories',
-                    icon: teal ? Icons.shuffle : Icons.adjust,
+                    icon: teal ? Icons.shuffle : Icons.track_changes,
                     teal: teal,
                     summary: label,
                     onStart: () {},

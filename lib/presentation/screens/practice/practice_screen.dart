@@ -78,7 +78,7 @@ class PracticeScreen extends ConsumerWidget {
                 kind: PresetKind.weakest,
                 title: 'Weak spots',
                 subtitle: 'Your weakest categories',
-                icon: Icons.adjust,
+                icon: Icons.track_changes,
                 teal: false,
               ),
               const SizedBox(height: AppSpacing.lg),
