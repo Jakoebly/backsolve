@@ -4,13 +4,12 @@ import '../../models/difficulty_level.dart';
 import '../../questions/question_template.dart';
 import '../../questions/template_helpers.dart';
 
-/// Margins & Breakeven L4, row 2: "Fixed costs are ${a}M and the
-/// contribution margin is {b}%. What revenue breaks even?"
+/// Margins & Breakeven L4, row 2: "Fixed costs are ${a}M and the contribution
+/// margin is {b}%. What is the breakeven revenue?"
 ///
-/// a: 1 to 99 · b: 20, 25, 30, 40, 50, 60, 75 or 80 · answer a / (b/100),
-/// ties such as 1 / 0.8 = 1.25 redrawn · unit $M.
-/// Example: Fixed costs are $12M and the contribution margin is 40%. … →
-/// 30 $M.
+/// a: 1 to 99 · b: 20, 25, 30, 40, 50, 60, 75 or 80 · answer a / (b/100), ties
+/// such as 1 / 0.8 = 1.25 redrawn · unit $M.
+/// Example: Fixed costs are $12M and the contribution margin is 40%. … → 30 $M.
 const breakevenRevenueTemplate = QuestionTemplate(
   id: 'margins_breakeven.breakeven_revenue',
   level: DifficultyLevel.l4,
@@ -26,7 +25,7 @@ QuestionDraft _generate(Random random) {
     return QuestionDraft(
       text:
           'Fixed costs are \$${a}M and the contribution margin is $b%. '
-          'What revenue breaks even?',
+          'What is the breakeven revenue?',
       answer: answer,
       unit: r'$M',
     );

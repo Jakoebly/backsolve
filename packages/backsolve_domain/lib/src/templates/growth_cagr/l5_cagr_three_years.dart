@@ -4,14 +4,14 @@ import '../../models/difficulty_level.dart';
 import '../../questions/question_template.dart';
 import '../../questions/template_helpers.dart';
 
-/// Growth & CAGR L5, row 1: "Revenue grew from ${a}M to ${b}M over 3 years.
-/// What is the CAGR?" with a rounded end value.
+/// Growth & CAGR L5, row 1: "Revenue grew from ${a}M to ${b}M in 3 years. What
+/// is the CAGR?" with a rounded end value.
 ///
-/// a: 200, 400, 500, 800, 1,000, 1,200, 1,500 or 2,000 · b: a grown 4 to
-/// 30 % a year for 3 years, rounded half-up to whole $M · answer
-/// ((b / a)^(1/3) − 1) × 100, almost never whole, so usually one decimal
-/// (ties redrawn) · unit %.
-/// Example: Revenue grew from $800M to $1,124M over 3 years. … → 12.0 %.
+/// a: 200, 400, 500, 800, 1,000, 1,200, 1,500 or 2,000 · b: a grown 4 to 30 % a
+/// year for 3 years, rounded half-up to whole $M · redrawn when that rounding
+/// moves the CAGR ((b / a)^(1/3) − 1) × 100 off the rate at one decimal, e.g.
+/// $200M → $232M is 5.1 %, not 5 % · answer the whole rate · unit %.
+/// Example: Revenue grew from $800M to $1,124M in 3 years. … → 12 %.
 const cagrThreeYearsTemplate = QuestionTemplate(
   id: 'growth_cagr.cagr_three_years',
   level: DifficultyLevel.l5,
@@ -26,15 +26,13 @@ QuestionDraft _generate(Random random) {
     final grown = a * (100 + rate) * (100 + rate) * (100 + rate);
     final b = (grown + 500000) ~/ 1000000;
     final raw = (pow(b / a, 1 / 3).toDouble() - 1) * 100;
-    // When b is exact (e.g. $1,000M at 10 % → $1,331M) the true answer is the
-    // whole rate; drop the binary-float residue so the stored answer is it.
-    final answer = isWhole(raw) ? raw.roundToDouble() : raw;
-    if (isRoundingTie(answer)) continue;
+    // Keep only end values whose CAGR still shows as the whole rate.
+    if ((raw * 10).round() != rate * 10) continue;
     return QuestionDraft(
       text:
           'Revenue grew from \$${groupThousands(a)}M to '
-          '\$${groupThousands(b)}M over 3 years. What is the CAGR?',
-      answer: answer,
+          '\$${groupThousands(b)}M in 3 years. What is the CAGR?',
+      answer: rate.toDouble(),
       unit: '%',
     );
   }

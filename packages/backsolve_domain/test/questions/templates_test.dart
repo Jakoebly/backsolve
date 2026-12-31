@@ -18,10 +18,13 @@ const _draws = 1000;
 const _seed = 20261129;
 
 /// The longest question text the layout budgets for.
-const _maxTextLength = 90;
+const _maxTextLength = 125;
 
 /// The answer-row suffixes the question screen knows.
-const _allowedUnits = {'%', r'$M', 'units', 'years', null};
+const _allowedUnits = {'%', r'$', r'$K', r'$M', 'units', 'years', null};
+
+/// "a 8%", "a $80K", "a 18%": numbers read with a vowel, which need "an".
+final _wrongArticle = RegExp(r'\b[Aa] \$?(8|11\b|18\b)');
 
 /// Seeded draws per category × level for the FR-026 pool check.
 const _poolDraws = 2000;
@@ -77,6 +80,7 @@ void _checkTemplate(CategoryDefinition category, QuestionTemplate template) {
     expect(draft.text, isNotEmpty, reason: where);
     expect(draft.text.length, lessThanOrEqualTo(_maxTextLength), reason: where);
     expect(_allowedUnits, contains(draft.unit), reason: where);
+    expect(draft.text, isNot(contains(_wrongArticle)), reason: where);
   }
 }
 
@@ -97,6 +101,31 @@ void main() {
           _checkTemplate(category, template);
         });
       }
+    }
+  });
+
+  // The end value is rounded to whole $M; "$200M to $232M" would be 5.1 %
+  // although it was drawn at 5 %, so such draws must not come up.
+  test('growth_cagr.cagr_three_years: the CAGR of the shown amounts is the '
+      'whole-number answer at one decimal', () {
+    final template = categoryRegistry
+        .expand((c) => c.templates)
+        .singleWhere((t) => t.id == 'growth_cagr.cagr_three_years');
+    final amounts = RegExp(r'\$([\d,]+)M');
+    final random = Random(_seed);
+    for (var i = 0; i < _draws; i++) {
+      final draft = template.generate(random);
+      final [a, b] = [
+        for (final m in amounts.allMatches(draft.text))
+          int.parse(m[1]!.replaceAll(',', '')),
+      ];
+      final cagr = (pow(b / a, 1 / 3) - 1) * 100;
+      expect(draft.decimals, 0, reason: draft.text);
+      expect(
+        cagr.toStringAsFixed(1),
+        draft.answer.toStringAsFixed(1),
+        reason: draft.text,
+      );
     }
   });
 

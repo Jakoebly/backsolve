@@ -53,7 +53,8 @@ final class QuestionDraft {
   /// The exact, unrounded expected answer.
   final double answer;
 
-  /// The answer-row suffix: `%`, `$M`, `units`, `years`, or `null` for none.
+  /// The answer-row suffix: `%`, `$`, `$K`, `$M`, `units`, `years`, or `null`
+  /// for none.
   final String? unit;
 
   /// The displayed precision: 0 when [answer] is whole, else 1 (R-05).

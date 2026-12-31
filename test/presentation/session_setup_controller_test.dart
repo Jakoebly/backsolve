@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The preset provider and the Session Setup controller against a seeded
 /// in-memory database, without widgets. Seeded levels: Margins & Breakeven
-/// L3, Growth & CAGR L2, Percentages L5; the eight average 3.5 → L4.
+/// L3, Growth & CAGR L2, Percentages L5; the six average 3.5 → L4.
 void main() {
   late AppDatabase db;
   late ProviderContainer container;
@@ -221,7 +221,7 @@ void main() {
         const AdaptiveDifficultySetting(DifficultyLevel.l4),
       );
       expect(session.config.presetKind, PresetKind.all);
-      expect(session.config.categoryIds, hasLength(8));
+      expect(session.config.categoryIds, hasLength(categoryRegistry.length));
     });
 
     test('is disposed when nothing listens any more, so a re-open starts '

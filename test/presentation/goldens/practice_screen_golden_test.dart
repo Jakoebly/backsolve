@@ -23,16 +23,16 @@ import '../../support/recording_answer_feedback.dart';
 /// status and gesture bars, in real Roboto and Material icons (skipped
 /// without them). The root [View] is captured.
 ///
-/// Reviewed beside `docs/mockups_screens/practice.png` scaled × 0.72
-/// (1.2 / 1.67 px per dp). The known differences from the mockup:
-/// - the footer strips read "Timed · Adaptive · Exact", the default
-///   presets' real settings;
-/// - the section labels keep the app's style (smaller and grey);
-/// - the tiles are 52 dp instead of 54 and several gaps are 1–6 dp
-///   tighter;
-/// - on request, the quick start cards are taller (102 dp, mockup 91) and
-///   12 dp apart, with 8 dp gaps around the "or" divider;
-/// - Roboto stands in for the mockup's face.
+/// Reviewed beside `docs/mockups_screens/practice_list.png` scaled × 0.72
+/// (1.2 / 1.675 px per dp). The known differences from the mockup:
+/// - on request the layout is spaced out vertically (cards 120 dp instead
+///   of 113, gaps 12 instead of 9, title gap 16), Fractions to % and
+///   Estimation are gone, and the remaining rows grow so the categories
+///   card reaches down to the bottom bar;
+/// - the screen keeps the app's 20 dp side padding (mockup 18) and the
+///   shell's bottom bar;
+/// - Roboto stands in for the mockup's Segoe UI, and the "QUICK START" and
+///   "CATEGORIES" labels keep the app's section label style.
 ///
 /// Regenerate with `flutter test --update-goldens` on this file only, and
 /// review the image beside the mockup before committing.

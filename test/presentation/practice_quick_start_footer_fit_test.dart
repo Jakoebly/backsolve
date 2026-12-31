@@ -8,11 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/line_count.dart';
 import '../support/real_fonts.dart';
 
-/// Every settings summary fits on one line in the footer strip of a
-/// Practice quick start card on a 360 dp wide phone, in real Roboto (the
-/// test font is far wider), and the card keeps its 68 + 34 = 102 dp. The
-/// labels are every session type × adaptive or fixed × answer mode
-/// ("Timed · Adaptive · Estimation" is the longest).
+/// Every settings summary fits on one line in the settings pill of a
+/// Practice quick start card on a 360 dp wide phone, beside "Edit", in
+/// real Roboto (the test font is far wider), and the card keeps its
+/// 12 + 50 + 12 + 34 + 12 = 120 dp. The labels are every session type ×
+/// adaptive or fixed × answer mode ("Timed · Adaptive · Estimation" is the
+/// longest).
 void main() {
   late bool fontsLoaded;
 
@@ -38,11 +39,15 @@ void main() {
           ),
   };
 
+  const cardHeight =
+      AppSpacing.sm * 3 +
+      AppSizes.quickStartHeaderHeight +
+      AppSizes.quickStartPillHeight;
+
   for (final teal in [true, false]) {
-    testWidgets('${teal ? 'Mixed session' : 'Weak spots'}: every summary '
-        'takes one line and the card stays 102 dp (${labels.length} labels)', (
-      tester,
-    ) async {
+    final title = teal ? 'All categories' : 'Weakest categories';
+    testWidgets('$title: every summary takes one line beside "Edit" and the '
+        'card stays 120 dp (${labels.length} labels)', (tester) async {
       if (!fontsLoaded) {
         markTestSkipped('Roboto not found in the Flutter SDK cache');
         return;
@@ -62,11 +67,7 @@ void main() {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: Center(
                   child: PracticeQuickStartCard(
-                    title: teal ? 'Mixed session' : 'Weak spots',
-                    subtitle: teal
-                        ? 'All categories'
-                        : 'Your weakest categories',
-                    icon: teal ? Icons.shuffle : Icons.track_changes,
+                    title: title,
                     teal: teal,
                     summary: label,
                     onStart: () {},
@@ -82,8 +83,13 @@ void main() {
         );
         expect(lineCount(paragraph), 1, reason: label);
         expect(
+          tester.getRect(find.text(label)).right,
+          lessThan(tester.getRect(find.text('Edit')).left),
+          reason: label,
+        );
+        expect(
           tester.getSize(find.byType(PracticeQuickStartCard)).height,
-          AppSizes.quickStartHeaderHeight + AppSizes.quickStartFooterHeight,
+          cardHeight,
           reason: label,
         );
         expect(tester.takeException(), isNull, reason: label);

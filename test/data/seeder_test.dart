@@ -80,7 +80,7 @@ void main() {
       tearDown(() => db.close());
 
       test('categories: registry order, realistic stats, level history', () {
-        expect(categories, hasLength(8));
+        expect(categories, hasLength(categoryRegistry.length));
         expect(
           categories.map((c) => c.id).toList(),
           categoryRegistry.map((d) => d.id).toList(),
@@ -91,7 +91,7 @@ void main() {
         );
         expect(
           categories.map((c) => c.displayOrder).toList(),
-          List.generate(8, (i) => i),
+          List.generate(categoryRegistry.length, (i) => i),
         );
         expect(
           categories.map((c) => c.level).toSet().length,
@@ -163,7 +163,7 @@ void main() {
             expect(start, startLevelFor(selected));
             expect(
               s.config.presetKind,
-              s.config.categoryIds.length == 8
+              s.config.categoryIds.length == categoryRegistry.length
                   ? PresetKind.all
                   : s.config.categoryIds.length == 1
                   ? PresetKind.category
@@ -264,7 +264,10 @@ void main() {
           ).seedIfEmpty(),
           isFalse,
         );
-        expect(await CategoryRepository(db).getAll(), hasLength(8));
+        expect(
+          await CategoryRepository(db).getAll(),
+          hasLength(categoryRegistry.length),
+        );
         expect(await SessionRepository(db).countAll(), sessions.length);
       });
     });

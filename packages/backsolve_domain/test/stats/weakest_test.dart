@@ -24,7 +24,7 @@ List<String> namesOf(Iterable<Category> categories) => [
   for (final category in categories) category.name,
 ];
 
-/// The eight seeded categories (T037 `lib/data/seed/seed_data.dart`), each
+/// The six seeded categories (T037 `lib/data/seed/seed_data.dart`), each
 /// with the registry's name and display order. The accuracies and levels are
 /// repeated here because the seed table lives in the app, not the domain.
 List<Category> seeded() {
@@ -32,11 +32,9 @@ List<Category> seeded() {
     'percentages': (level: 5, accuracy: 91),
     'multiplication': (level: 4, accuracy: 84),
     'division_ratios': (level: 3, accuracy: 72),
-    'fractions_percent': (level: 4, accuracy: 80),
     'growth_cagr': (level: 2, accuracy: 61),
     'margins_breakeven': (level: 3, accuracy: 68),
     'big_numbers': (level: 4, accuracy: 83),
-    'estimation': (level: 3, accuracy: 70),
   };
   return [
     for (final definition in categoryRegistry)
@@ -150,10 +148,7 @@ void main() {
     });
 
     test('rejects a negative count', () {
-      expect(
-        () => weakestCategories(const [], count: -1),
-        throwsArgumentError,
-      );
+      expect(() => weakestCategories(const [], count: -1), throwsArgumentError);
     });
 
     test('does not modify the input', () {
@@ -168,12 +163,12 @@ void main() {
       expect(idsOf(categories), ['c0', 'c1', 'c2']);
     });
 
-    test('the seeded values are Growth & CAGR, Margins & Breakeven, '
-        'Estimation', () {
+    test('the seeded values are Division & Ratios, Growth & CAGR and '
+        'Margins & Breakeven', () {
       expect(namesOf(weakestCategories(seeded())), [
+        'Division & Ratios',
         'Growth & CAGR',
         'Margins & Breakeven',
-        'Estimation',
       ]);
     });
   });

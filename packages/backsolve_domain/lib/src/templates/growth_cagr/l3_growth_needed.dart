@@ -4,13 +4,12 @@ import '../../models/difficulty_level.dart';
 import '../../questions/question_template.dart';
 import '../../questions/template_helpers.dart';
 
-/// Growth & CAGR L3, row 1: "Revenue is ${a}M. What growth rate takes it to
-/// ${b}M next year?"
+/// Growth & CAGR L3, row 1: "Revenue is ${a}M and the target is ${b}M. What
+/// growth rate is needed to meet the target?"
 ///
-/// a: 20 to 99 · b: a + 1 to 1.5 × a, at most 99 · answer
-/// (b − a) / a × 100, ties redrawn · unit %.
-/// Example: Revenue is $64M. What growth rate takes it to $72M next year?
-/// → 12.5 %.
+/// a: 20 to 99 · b: a + 1 to 1.5 × a, at most 99 · answer (b − a) / a × 100,
+/// ties redrawn · unit %.
+/// Example: Revenue is $64M and the target is $72M. … → 12.5 %.
 const growthNeededTemplate = QuestionTemplate(
   id: 'growth_cagr.growth_needed',
   level: DifficultyLevel.l3,
@@ -29,8 +28,8 @@ QuestionDraft _generate(Random random) {
     if (isRoundingTie(answer)) continue;
     return QuestionDraft(
       text:
-          'Revenue is \$${a}M. '
-          'What growth rate takes it to \$${b}M next year?',
+          'Revenue is \$${a}M and the target is \$${b}M. '
+          'What growth rate is needed to meet the target?',
       answer: answer,
       unit: '%',
     );

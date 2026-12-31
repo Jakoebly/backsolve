@@ -7,27 +7,24 @@ void main() {
       'percentages',
       'multiplication',
       'division_ratios',
-      'fractions_percent',
       'growth_cagr',
       'margins_breakeven',
       'big_numbers',
-      'estimation',
     ];
 
-    // FR-017 names, in grid order.
+    // FR-017's names without Fractions to % and Estimation (removed
+    // 2026-12-19), in Practice order.
     const expectedNames = [
       'Percentages',
       'Multiplication',
       'Division & Ratios',
-      'Fractions to %',
       'Growth & CAGR',
       'Margins & Breakeven',
       'Big Numbers',
-      'Estimation',
     ];
 
-    test('has exactly the eight spec categories in spec order', () {
-      expect(categoryRegistry, hasLength(8));
+    test('has exactly the six categories in Practice order', () {
+      expect(categoryRegistry, hasLength(6));
       expect(categoryRegistry.map((d) => d.id).toList(), expectedIds);
       expect(categoryRegistry.map((d) => d.name).toList(), expectedNames);
     });
@@ -118,7 +115,7 @@ void main() {
           'growth_cagr',
           'nope',
           '',
-          'estimation',
+          'big_numbers',
           'percentages',
         ]),
         ['growth_cagr', 'percentages'],
@@ -138,13 +135,7 @@ void main() {
       expect(hasAnyContent(const []), isFalse);
       expect(hasAnyContent(['nope']), isFalse);
       expect(
-        hasAnyContent([
-          'multiplication',
-          'division_ratios',
-          'fractions_percent',
-          'big_numbers',
-          'estimation',
-        ]),
+        hasAnyContent(['multiplication', 'division_ratios', 'big_numbers']),
         isFalse,
       );
     });
@@ -162,6 +153,11 @@ void main() {
     test('returns null for an unknown id', () {
       expect(findCategoryDefinition('nope'), isNull);
       expect(findCategoryDefinition(''), isNull);
+    });
+
+    test('returns null for the removed Fractions to % and Estimation', () {
+      expect(findCategoryDefinition('fractions_percent'), isNull);
+      expect(findCategoryDefinition('estimation'), isNull);
     });
   });
 }

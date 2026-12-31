@@ -1,14 +1,19 @@
 import '../models/category_definition.dart';
 import 'big_numbers.dart';
 import 'division_ratios.dart';
-import 'estimation.dart';
-import 'fractions_percent.dart';
 import 'growth_cagr.dart';
 import 'margins_breakeven.dart';
 import 'multiplication.dart';
 import 'percentages.dart';
 
-/// Every registered category in Practice-grid order (FR-017).
+/// Every registered category in Practice order.
+///
+/// FR-017's "Fractions to %" and "Estimation" were removed on 2026-12-19
+/// (user request), before either had questions: fraction → percent
+/// questions are planned for Percentages (see `percentages.dart`), and
+/// Estimation duplicated the Estimation answer mode. The app's database
+/// migration to schema 3 moves any stored data of theirs to Percentages and
+/// Multiplication.
 ///
 /// Adding a category is exactly two changes (Constitution III): create one
 /// `src/categories/<id>.dart` declaring its [CategoryDefinition] and append
@@ -18,11 +23,9 @@ final List<CategoryDefinition> categoryRegistry = List.unmodifiable([
   percentagesCategory,
   multiplicationCategory,
   divisionRatiosCategory,
-  fractionsPercentCategory,
   growthCagrCategory,
   marginsBreakevenCategory,
   bigNumbersCategory,
-  estimationCategory,
 ]);
 
 /// The registered definition with [id], or `null` when none matches.

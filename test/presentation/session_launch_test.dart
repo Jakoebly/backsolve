@@ -40,14 +40,8 @@ void main() {
   /// The three categories with questions (FR-002).
   const contentIds = {'percentages', 'growth_cagr', 'margins_breakeven'};
 
-  /// The five without, as the picker names them.
-  const soonNames = [
-    'Multiplication',
-    'Division & Ratios',
-    'Fractions\nto %',
-    'Big Numbers',
-    'Estimation',
-  ];
+  /// The three without, as the picker names them.
+  const soonNames = ['Multiplication', 'Division & Ratios', 'Big Numbers'];
 
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
@@ -181,8 +175,8 @@ void main() {
     });
   });
 
-  testWidgets('the Practice cards open sessions with their defaults; Weak '
-      'spots draws only from its content categories (scenario 2)', (
+  testWidgets('the Practice cards open sessions with their defaults; Weakest '
+      'categories draws only from its content categories (scenario 2)', (
     tester,
   ) async {
     await onApp(tester, () async {
@@ -196,13 +190,13 @@ void main() {
 
       appRouter.go(AppRoutes.practicePath);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Weak spots'));
+      await tester.tap(find.text('Weakest categories'));
       await tester.pumpAndSettle();
       expect(find.byType(QuestionScreen), findsOneWidget);
       expect(find.text('Question answering is coming soon'), findsNothing);
       expect(openConfig().presetKind, PresetKind.weakest);
-      // Seeded weakest: Growth & CAGR, Margins & Breakeven, Estimation.
-      expect(openConfig().categoryIds, contains('estimation'));
+      // Seeded weakest: Division & Ratios, Growth & CAGR, Margins & Breakeven.
+      expect(openConfig().categoryIds, contains('division_ratios'));
       final categories = await answerCategories(tester, 10);
       expect(
         {'growth_cagr', 'margins_breakeven'}.containsAll(categories),
@@ -242,10 +236,10 @@ void main() {
     });
   });
 
-  testWidgets('Weak spots whose categories all lack questions shows coming '
-      'soon and starts nothing (scenario 6)', (tester) async {
+  testWidgets('Weakest categories, when its categories all lack questions, '
+      'shows coming soon and starts nothing (scenario 6)', (tester) async {
     // Perfect accuracy takes the content categories out of the weakest
-    // three: Estimation, Division & Ratios and Fractions to % remain.
+    // three: Division & Ratios, Big Numbers and Multiplication remain.
     await tester.runAsync(
       () =>
           (db.update(db.categories)
@@ -256,7 +250,7 @@ void main() {
       final before = await sessionCount(tester);
       await tester.tap(find.text('Practice'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Weak spots'));
+      await tester.tap(find.text('Weakest categories'));
       await tester.pumpAndSettle();
       expect(find.text('Question answering is coming soon'), findsOneWidget);
       expect(find.byType(QuestionScreen), findsNothing);
@@ -266,12 +260,12 @@ void main() {
     });
   });
 
-  testWidgets('the custom picker greys out the five categories without '
+  testWidgets('the custom picker greys out the three categories without '
       'questions: "SOON", no taps; the three others toggle (scenario 4, '
       'FR-005)', (tester) async {
     await onApp(tester, () async {
       await openSetup(tester, {SessionSetupParams.mode: 'custom'});
-      expect(find.text('SOON'), findsNWidgets(5));
+      expect(find.text('SOON'), findsNWidgets(soonNames.length));
 
       for (final name in soonNames) {
         final card = pickerCard(name);

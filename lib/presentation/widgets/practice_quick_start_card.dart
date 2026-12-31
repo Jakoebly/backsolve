@@ -1,46 +1,52 @@
-/// A quick start card on Practice: Mixed session (teal) or Weak spots
-/// (white). Home keeps its own `QuickStartCard`; the two share tokens, not
-/// a widget, because they have almost no structure in common.
+/// A quick start card on Practice (`practice_list.png`): All categories
+/// (teal) or Weakest categories (white with a border). Home keeps its own
+/// `QuickStartCard`; the two share tokens, not a widget.
 ///
-/// The upper part holds the icon tile, the title over the subtitle and the
-/// play circle. Below it, a full-width footer strip shows the saved
-/// settings ([summary]) behind a tune glyph and ends in a chevron.
+/// The upper part holds the "⚡ QUICK START" overline over the [title] on
+/// the left and the play circle on the right. Below it, a full-width
+/// settings pill shows the saved settings ([summary]) behind a tune glyph
+/// and ends in "Edit ›".
 ///
 /// Two tap targets:
 /// - the **whole card**, play circle included, starts the session
 ///   ([onStart]);
-/// - the **footer strip** opens Session Setup to change and save the
+/// - the **settings pill** opens Session Setup to change and save the
 ///   settings ([onEditSettings]). It is nested inside the card's
 ///   [InkWell], so its recogniser enters the gesture arena first and wins
 ///   its own taps: one tap never does both.
 ///
 /// While the preset is loading both callbacks are null and [summary] is
-/// empty: nothing reacts and the card keeps its shape (102 dp at the default
-/// text size).
+/// empty: nothing reacts and the card keeps its shape (120 dp at the
+/// default text size).
 library;
 
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import 'play_button.dart';
+import 'section_label.dart';
 
 class PracticeQuickStartCard extends StatelessWidget {
   const PracticeQuickStartCard({
     super.key,
     required this.title,
-    required this.subtitle,
-    required this.icon,
     required this.teal,
     required this.summary,
     required this.onStart,
     required this.onEditSettings,
   });
 
-  final String title;
-  final String subtitle;
-  final IconData icon;
+  /// The overline both cards carry.
+  static const overline = 'Quick start';
 
-  /// Teal (Mixed session) or white with a border (Weak spots).
+  /// The label before the pill's chevron.
+  static const editLabel = 'Edit';
+
+  /// "All categories" or "Weakest categories". Also names the settings
+  /// pill for screen readers ("‹title› settings").
+  final String title;
+
+  /// Teal (All categories) or white with a border (Weakest categories).
   final bool teal;
 
   /// The saved settings, `settingsChip(config)`; `''` while loading.
@@ -54,11 +60,10 @@ class PracticeQuickStartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = teal ? AppColors.onPrimary : AppColors.ink;
     return Material(
       color: teal ? AppColors.primary : AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.mdAll,
+        borderRadius: AppRadius.lgAll,
         side: teal
             ? BorderSide.none
             : const BorderSide(
@@ -69,58 +74,47 @@ class PracticeQuickStartCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onStart,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppSizes.quickStartHeaderHeight,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.xs,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppSizes.quickStartHeaderHeight,
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: AppSizes.quickStartIconTile,
-                      height: AppSizes.quickStartIconTile,
-                      decoration: BoxDecoration(
-                        color: teal
-                            ? AppColors.onPrimaryChip
-                            : AppColors.surfaceMuted,
-                        borderRadius: AppRadius.iconTileAll,
-                      ),
-                      child: Icon(
-                        icon,
-                        size: AppSizes.quickStartIconGlyph,
-                        color: foreground,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
                     Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: teal
-                                ? AppTextStyles.optionTitle.copyWith(
-                                    color: AppColors.onPrimary,
-                                  )
-                                : AppTextStyles.optionTitle,
-                          ),
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            subtitle,
-                            style: teal
-                                ? AppTextStyles.quickStartSummary
-                                : AppTextStyles.subtitle,
-                          ),
-                        ],
+                      // The texts sit `md` from the card's edge, the play
+                      // circle and the pill `sm`.
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: AppSpacing.xxs,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SectionLabel(
+                              overline,
+                              icon: Icons.bolt_rounded,
+                              color: teal
+                                  ? AppColors.onPrimary
+                                  : AppColors.textSecondary,
+                              spacing: AppSpacing.sm,
+                            ),
+                            Text(
+                              title,
+                              style: teal
+                                  ? AppTextStyles.cardTitle.copyWith(
+                                      color: AppColors.onPrimary,
+                                    )
+                                  : AppTextStyles.cardTitle,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -132,25 +126,26 @@ class PracticeQuickStartCard extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
-            _FooterStrip(
-              title: title,
-              summary: summary,
-              teal: teal,
-              onTap: onEditSettings,
-            ),
-          ],
+              const SizedBox(height: AppSpacing.sm),
+              _SettingsPill(
+                title: title,
+                summary: summary,
+                teal: teal,
+                onTap: onEditSettings,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// The settings strip along the card's bottom edge: `primaryFooter` on
-/// teal, `surfaceMuted` under a 1 dp `border` line on white. The line is a
-/// foreground decoration, painted inside the strip, so it adds no height.
-class _FooterStrip extends StatelessWidget {
-  const _FooterStrip({
+/// The rounded settings pill: `onPrimaryPill` under an `onPrimaryPillBorder`
+/// outline on teal, `surfaceMuted` under a `border` outline on white. The
+/// outline is painted inside the pill, so it adds no height.
+class _SettingsPill extends StatelessWidget {
+  const _SettingsPill({
     required this.title,
     required this.summary,
     required this.teal,
@@ -164,67 +159,64 @@ class _FooterStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strip = Ink(
-      color: teal ? AppColors.primaryFooter : AppColors.surfaceMuted,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppSizes.quickStartFooterHeight,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.tune,
-                  size: AppSizes.iconChip,
-                  color: teal ? AppColors.onPrimary : AppColors.ink,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    summary,
-                    style: teal
-                        ? AppTextStyles.chip.copyWith(
-                            color: AppColors.onPrimary,
-                          )
-                        : AppTextStyles.chip,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Icon(
-                  Icons.chevron_right,
-                  size: AppSizes.iconSm,
-                  color: teal ? AppColors.onPrimary : AppColors.navInactive,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    final strong = teal ? AppColors.onPrimary : AppColors.ink;
+    final muted = teal ? AppColors.onPrimary : AppColors.navInactive;
     return Semantics(
       button: true,
       label: '$title settings',
       value: summary,
-      child: teal
-          ? strip
-          : DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(
-                    color: AppColors.border,
-                    width: AppSizes.cardBorderWidth,
-                  ),
-                ),
-              ),
-              child: strip,
+      child: Material(
+        color: teal ? AppColors.onPrimaryPill : AppColors.surfaceMuted,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: teal ? AppColors.onPrimaryPillBorder : AppColors.border,
+            width: AppSizes.cardBorderWidth,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppSizes.quickStartPillHeight,
             ),
+            child: Padding(
+              // The chevron glyph's own inset adds to the end padding.
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.sm,
+                end: AppSpacing.xs,
+                top: AppSpacing.xxs,
+                bottom: AppSpacing.xxs,
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.tune, size: AppSizes.iconChip, color: strong),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      summary,
+                      style: AppTextStyles.quickStartPill.copyWith(
+                        color: strong,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    PracticeQuickStartCard.editLabel,
+                    style: AppTextStyles.quickStartPill.copyWith(color: muted),
+                  ),
+                  const SizedBox(width: AppSpacing.xxs),
+                  Icon(
+                    Icons.chevron_right,
+                    size: AppSizes.iconSm,
+                    color: muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -4,12 +4,12 @@ import '../../models/difficulty_level.dart';
 import '../../questions/question_template.dart';
 import '../../questions/template_helpers.dart';
 
-/// Growth & CAGR L1, row 2: "A market worth ${a}M grows {b}% this year. How
-/// big is it next year?"
+/// Growth & CAGR L1, row 2: "A market is worth ${a}M and grows by {b}%. What is
+/// its new size?"
 ///
-/// a: 20 to 900, steps of 20 · b: 10, 20, 25 or 50 · answer
-/// a × (1 + b/100), in hundredths (always whole on this grid) · unit $M.
-/// Example: A market worth $80M grows 25% this year. … → 100 $M.
+/// a: 20 to 900, steps of 20 · b: 10, 20, 25 or 50 · answer a × (1 + b/100), in
+/// hundredths (always whole on this grid) · unit $M.
+/// Example: A market is worth $80M and grows by 25%. … → 100 $M.
 const nextYearSizeTemplate = QuestionTemplate(
   id: 'growth_cagr.next_year_size',
   level: DifficultyLevel.l1,
@@ -23,8 +23,8 @@ QuestionDraft _generate(Random random) {
   final hundredths = a * (100 + b);
   return QuestionDraft(
     text:
-        'A market worth \$${groupThousands(a)}M grows $b% this year. '
-        'How big is it next year?',
+        'A market is worth \$${groupThousands(a)}M and grows by $b%. '
+        'What is its new size?',
     answer: hundredths / 100,
     unit: r'$M',
   );

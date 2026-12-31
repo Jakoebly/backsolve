@@ -27,7 +27,7 @@ import '../support/fake_monotonic_clock.dart';
 import '../support/recording_answer_feedback.dart';
 
 /// Session Setup on a seeded in-memory database (US2 title, US3). Seeded
-/// levels: Margins & Breakeven L3; all eight categories average 3.5 → L4.
+/// levels: Margins & Breakeven L3; all six categories average 3.5 → L4.
 void main() {
   late AppDatabase db;
   final now = DateTime(2026, 9, 16, 15, 30);
@@ -339,8 +339,8 @@ void main() {
       expect(find.text('All categories'), findsOneWidget);
       expect(
         find.text(
-          'Percentages · Multiplication · Division & Ratios · Fractions to % '
-          '· Growth & CAGR · Margins & Breakeven · Big Numbers · Estimation',
+          'Percentages · Multiplication · Division & Ratios · Growth & CAGR '
+          '· Margins & Breakeven · Big Numbers',
         ),
         findsOneWidget,
       );

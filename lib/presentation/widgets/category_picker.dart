@@ -70,17 +70,6 @@ class CategoryPicker extends StatelessWidget {
 bool _hasContent(String categoryId) =>
     findCategoryDefinition(categoryId)?.hasContent ?? false;
 
-/// Names that are broken by hand in the picker, keyed by registry id.
-///
-/// "Fractions to %" is the only stored name narrow enough to fit a card on
-/// one line while the card beside it wraps to two, which left its row
-/// looking lopsided. Breaking it after the first word makes both cards in
-/// that row two lines (user request, 2026-09-24). Everything else wraps on
-/// its own; a name that is not listed here is shown as stored.
-const _forcedLineBreaks = <String, String>{
-  'fractions_percent': 'Fractions\nto %',
-};
-
 /// One cell: the name with the check circle at the trailing edge.
 class _PickerCard extends StatelessWidget {
   const _PickerCard({
@@ -104,10 +93,7 @@ class _PickerCard extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                _forcedLineBreaks[category.id] ?? category.name,
-                style: AppTextStyles.categoryName,
-              ),
+              child: Text(category.name, style: AppTextStyles.categoryName),
             ),
             const SizedBox(width: AppSpacing.xs),
             _CheckCircle(selected: selected),
@@ -137,10 +123,7 @@ class _SoonCard extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  _forcedLineBreaks[category.id] ?? category.name,
-                  style: AppTextStyles.categoryName,
-                ),
+                child: Text(category.name, style: AppTextStyles.categoryName),
               ),
               const SizedBox(width: AppSpacing.xs),
               const Text('SOON', style: AppTextStyles.sectionLabel),

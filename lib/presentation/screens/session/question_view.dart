@@ -115,7 +115,9 @@ final class QuestionViewData {
 /// render any state.
 ///
 /// Top to bottom: header, progress card, question card, answer row, keypad,
-/// primary button. The keypad takes all spare height; the page scrolls only
+/// primary button. The question card has the height of the longest question,
+/// whatever it shows, and the keypad takes all spare height, so nothing
+/// moves between questions; the page scrolls only
 /// when the viewport is shorter than the content's minimum (split screen,
 /// large text), the scroll-if-short pattern of Home.
 class QuestionView extends StatelessWidget {

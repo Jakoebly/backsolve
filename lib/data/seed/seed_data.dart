@@ -35,9 +35,9 @@ final class SeedCategory {
   final List<SeedLevelChange> levelHistory;
 }
 
-/// Per-category stats keyed by registry id, in spec order. Mean level 3.5
-/// → L4 on Home (FR-035); the three lowest accuracies are Growth & CAGR,
-/// Margins & Breakeven and Estimation (FR-024).
+/// Per-category stats keyed by registry id, in registry order. Mean level
+/// 3.5 → L4 on Home (FR-035); the three lowest accuracies are Division &
+/// Ratios, Growth & CAGR and Margins & Breakeven (FR-024).
 const seedCategories = <String, SeedCategory>{
   'percentages': SeedCategory(
     level: 5,
@@ -69,16 +69,6 @@ const seedCategories = <String, SeedCategory>{
       SeedLevelChange(13, 3),
     ],
   ),
-  'fractions_percent': SeedCategory(
-    level: 4,
-    accuracy: 80,
-    avgAnswerSeconds: 5.5,
-    levelHistory: [
-      SeedLevelChange(46, 2),
-      SeedLevelChange(22, 3),
-      SeedLevelChange(9, 4),
-    ],
-  ),
   'growth_cagr': SeedCategory(
     level: 2,
     accuracy: 61,
@@ -107,16 +97,6 @@ const seedCategories = <String, SeedCategory>{
       SeedLevelChange(42, 2),
       SeedLevelChange(20, 3),
       SeedLevelChange(7, 4),
-    ],
-  ),
-  'estimation': SeedCategory(
-    level: 3,
-    accuracy: 70,
-    avgAnswerSeconds: 7.4,
-    levelHistory: [
-      SeedLevelChange(49, 1),
-      SeedLevelChange(28, 2),
-      SeedLevelChange(12, 3),
     ],
   ),
 };
@@ -215,7 +195,7 @@ final class SeedSession {
   int get durationSeconds => 60 + (avgAnswerSeconds * 2).round().clamp(0, 30);
 }
 
-const _weakest = ['growth_cagr', 'margins_breakeven', 'estimation'];
+const _weakest = ['division_ratios', 'growth_cagr', 'margins_breakeven'];
 
 /// 7 streak rows + 35 baseline rows = 42 sessions. Every streak row is
 /// better (higher accuracy, lower seconds) than every baseline row, and the
@@ -354,7 +334,7 @@ const seedSessions = <SeedSession>[
     3,
     hour: 20,
     minute: 10,
-    categoryIds: ['fractions_percent'],
+    categoryIds: ['percentages'],
     presetKind: PresetKind.category,
     accuracy: 63,
     avgAnswerSeconds: 8.1,
@@ -449,7 +429,7 @@ const seedSessions = <SeedSession>[
     1,
     hour: 8,
     minute: 15,
-    categoryIds: ['estimation'],
+    categoryIds: ['multiplication'],
     presetKind: PresetKind.category,
     accuracy: 67,
     avgAnswerSeconds: 7.6,
@@ -553,7 +533,7 @@ const seedSessions = <SeedSession>[
     2,
     hour: 9,
     minute: 0,
-    categoryIds: ['fractions_percent'],
+    categoryIds: ['percentages'],
     presetKind: PresetKind.category,
     accuracy: 72,
     avgAnswerSeconds: 6.9,
@@ -635,7 +615,7 @@ const seedSessions = <SeedSession>[
     5,
     hour: 18,
     minute: 45,
-    categoryIds: ['estimation'],
+    categoryIds: ['multiplication'],
     presetKind: PresetKind.category,
     accuracy: 79,
     avgAnswerSeconds: 6.1,

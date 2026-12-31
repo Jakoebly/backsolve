@@ -20,16 +20,16 @@ abstract final class AppColors {
   /// White at 85 % opacity: "60 seconds · adaptive · L4" on the teal card.
   static const Color onPrimarySubtle = Color(0xD9FFFFFF);
 
-  /// The icon tile on Practice's teal quick start card (= white 20 % over
-  /// primary).
-  static const Color onPrimaryChip = Color(0xFF33959B);
-
   /// Play circle on a teal card (= white 22 % over primary).
   static const Color onPrimaryCircle = Color(0xFF38989D);
 
-  /// The footer strip of Practice's teal quick start card (feature 004):
-  /// #00656B sampled from `practice.png` (= black 18 % over [primary]).
-  static const Color primaryFooter = Color(0xFF00656B);
+  /// The settings pill on Practice's teal quick start card: #2E9399 sampled
+  /// from `practice_list.png` (= white 18 % over [primary]).
+  static const Color onPrimaryPill = Color(0xFF2E9399);
+
+  /// The 1 dp outline of that pill: #75B8BB sampled (= white 34 % over
+  /// [onPrimaryPill]).
+  static const Color onPrimaryPillBorder = Color(0xFF75B8BB);
 
   /// Bottom-right square of the brand mark: white at 42 % (107/255) over
   /// [primary], exactly as measured in the opaque master (#6BB2B6).
@@ -42,8 +42,8 @@ abstract final class AppColors {
   /// Cards, nav bar, selected segment.
   static const Color surface = Color(0xFFFFFFFF);
 
-  /// The icon tile, play circle and footer strip on Practice's white quick
-  /// start card.
+  /// The play circle and the settings pill on Practice's white quick start
+  /// card.
   static const Color surfaceMuted = Color(0xFFF2F4F7);
 
   /// Difficulty and Answers control track.
@@ -74,7 +74,8 @@ abstract final class AppColors {
   /// Unselected segment labels.
   static const Color textSegment = Color(0xFF4F5561);
 
-  /// Inactive nav icon + label, chevrons, "days streak" labels.
+  /// Inactive nav icon + label, chevrons, "days streak" labels, "Edit" on
+  /// the white settings pill.
   static const Color navInactive = Color(0xFF5D636E);
 
   /// Active nav icon (the active label uses [ink]).
@@ -184,14 +185,15 @@ abstract final class AppSizes {
   /// Home quick start play circle.
   static const double playCircleLg = 48;
 
-  /// Practice quick start play circle.
-  static const double playCircleSm = 36;
+  /// Practice quick start play circle (70 px → 41.8 dp in
+  /// `practice_list.png`).
+  static const double playCircleSm = 42;
 
   /// Play glyph inside [playCircleLg] (triangle ≈ 20 px tall in home.png).
   static const double playIconLg = 28;
 
-  /// Play glyph inside [playCircleSm] (triangle ≈ 15 px tall in practice.png).
-  static const double playIconSm = 20;
+  /// Play glyph inside [playCircleSm] (triangle 9.6 × 11.9 dp).
+  static const double playIconSm = 22;
   static const double backButton = 32;
   static const double radio = 18;
   static const double radioRing = 2;
@@ -215,11 +217,11 @@ abstract final class AppSizes {
   /// Category picker glyphs.
   static const double iconXs = 12;
 
-  /// The tune glyph in a Practice quick start footer strip.
+  /// The tune glyph in a Practice settings pill (glyph 10.7 dp → a 14 dp
+  /// icon box).
   static const double iconChip = 14;
 
-  /// Bolt overline glyph, Multiple categories tune glyph, footer chevrons,
-  /// back arrow.
+  /// Bolt overline glyph, the settings pill's chevron, back arrow.
   static const double iconSm = 16;
   static const double iconNav = 22;
   static const double cardBorderWidth = 1;
@@ -297,42 +299,47 @@ abstract final class AppSizes {
   /// `question_end_session.png`).
   static const double sheetButtonHeight = 48;
 
-  // Practice (feature 004 theme-tokens.md §1), measured at 1.67 px/dp in
-  // docs/mockups_screens/practice.png (603 × 1333 px inner screen).
+  // Practice, measured at 1.675 px/dp in
+  // docs/mockups_screens/practice_list.png (603 × 1328 px inner screen),
+  // then spaced out vertically on request (2026-12-19): the mockup's
+  // heights looked crunched on screen. With the six categories left after
+  // Fractions to % and Estimation were removed, Practice fits a Galaxy S23
+  // (360 × 780) without scrolling.
 
-  /// The minimum height of a Practice quick start card's upper part. The
-  /// mockup measures 95 px → 56.9 dp (12 + 33 + 12); raised to 68 on
-  /// request, which makes Practice scroll a little on a Galaxy S23.
-  static const double quickStartHeaderHeight = 68;
+  /// The minimum height of the row holding a Practice quick start card's
+  /// overline, title and play circle (mockup 46). Inside the card's `sm`
+  /// padding the card is 12 + 50 + 12 + 34 + 12 = 120 dp (mockup 113).
+  static const double quickStartHeaderHeight = 50;
 
-  /// The minimum height of a Practice quick start card's footer strip
-  /// (57 px → 34.1 dp); kept while the summary is still empty.
-  static const double quickStartFooterHeight = 34;
+  /// The minimum height of the settings pill on a Practice quick start
+  /// card (mockup 31); kept while the summary is still empty.
+  static const double quickStartPillHeight = 34;
 
-  /// The rounded square behind the shuffle / target glyph (55 px → 33 dp).
-  static const double quickStartIconTile = 32;
+  /// The gap between Practice's cards, and between the categories card and
+  /// the bottom bar (mockup 9).
+  static const double practiceCardGap = 12;
 
-  /// The shuffle / target glyph inside [quickStartIconTile] (glyphs of 12
-  /// and 15 dp → an 18 dp icon box).
-  static const double quickStartIconGlyph = 18;
+  /// The CATEGORIES label → the first row of Practice's categories card
+  /// (mockup 5.7).
+  static const double categoryLabelGap = 8;
 
-  /// The minimum shared height of every Practice category tile and the
-  /// Multiple categories tile (90.5 px → 54.2 dp, budgeted to 52 so the
-  /// screen fits a Galaxy S23, feature 004 research R-03).
-  static const double practiceTileHeight = 52;
+  /// The minimum height of a row in Practice's categories card (mockup
+  /// pitch 34.4): the most that keeps Practice on one Galaxy S23 screen.
+  /// The rows grow from here to fill the screen.
+  static const double categoryRowHeight = 37;
 
-  /// The teal chevron on the Practice tiles (glyph 10 × 16 px → 6 × 9.6 dp
-  /// → a 20 dp icon box).
-  static const double iconChevron = 20;
+  /// The teal chevron of those rows (glyph 5.4 × 9 dp → an 18 dp icon box).
+  static const double iconChevron = 18;
 }
 
 /// Corner radii in dp (theme-tokens.md §4) plus ready-made [BorderRadius]es.
 abstract final class AppRadius {
-  /// Chart card, Home's quick start card, Practice tiles, nav bar, nav pill.
+  /// Chart card, the quick start cards, Practice's categories card, nav
+  /// bar, nav pill.
   static const double lg = 18;
 
-  /// Stat tiles, sessions block, Practice quick start cards, session-type
-  /// cards, Start button, app icon.
+  /// Stat tiles, sessions block, session-type cards, Start button, app
+  /// icon.
   static const double md = 14;
 
   /// Answer pills, segment thumb, back button.
@@ -347,11 +354,7 @@ abstract final class AppRadius {
   /// Keypad keys (12–13 px → 10 dp in `question_fixed.png`).
   static const double key = 10;
 
-  /// The icon tile of Practice's quick start cards (corner ≈ 16–17 px at
-  /// 1.67 px/dp → 10 dp in `practice.png`).
-  static const double iconTile = 10;
-
-  /// Play circles, radio, speed dot.
+  /// Play circles, settings pills, radio, speed dot.
   static const double full = 999;
 
   static const BorderRadius lgAll = BorderRadius.all(Radius.circular(lg));
@@ -360,9 +363,6 @@ abstract final class AppRadius {
   static const BorderRadius xsAll = BorderRadius.all(Radius.circular(xs));
   static const BorderRadius trackAll = BorderRadius.all(Radius.circular(track));
   static const BorderRadius keyAll = BorderRadius.all(Radius.circular(key));
-  static const BorderRadius iconTileAll = BorderRadius.all(
-    Radius.circular(iconTile),
-  );
   static const BorderRadius fullAll = BorderRadius.all(Radius.circular(full));
 
   /// Modal sheet: rounded top corners only.
@@ -398,7 +398,8 @@ abstract final class AppTextStyles {
     color: AppColors.ink,
   );
 
-  /// Quick start card titles (recolour with [AppColors.onPrimary] on teal).
+  /// Quick start card titles on Home and Practice (recolour with
+  /// [AppColors.onPrimary] on teal).
   static const TextStyle cardTitle = TextStyle(
     fontSize: 18,
     fontWeight: FontWeight.w600,
@@ -414,10 +415,20 @@ abstract final class AppTextStyles {
     color: AppColors.ink,
   );
 
-  /// Practice tile labels: category names and Multiple categories.
+  /// Category names in the custom session picker.
   static const TextStyle categoryName = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w600,
+    height: 1.0,
+    color: AppColors.ink,
+  );
+
+  /// The rows of Practice's categories card: the category names, and
+  /// Multiple categories recoloured with [AppColors.primary]. Cap height
+  /// 9.5 dp in `practice_list.png`; Medium, lighter than the card titles.
+  static const TextStyle categoryRow = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
     height: 1.0,
     color: AppColors.ink,
   );
@@ -479,11 +490,13 @@ abstract final class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
-  /// The settings summary in a Practice quick start footer strip (recolour
-  /// with [AppColors.onPrimary] on teal).
-  static const TextStyle chip = TextStyle(
+  /// The settings summary and "Edit" in a Practice quick start settings
+  /// pill (recolour with [AppColors.onPrimary] on teal, "Edit" with
+  /// [AppColors.navInactive] on white). Cap height 7.8 dp in
+  /// `practice_list.png`; Medium, like the category rows.
+  static const TextStyle quickStartPill = TextStyle(
     fontSize: 12,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     height: 1.0,
     color: AppColors.ink,
   );
@@ -582,11 +595,11 @@ abstract final class AppTextStyles {
   );
 
   /// The question. The mockups measure 26 (line pitch 41.5 px → 34.6 dp
-  /// ≈ 26 × 1.33 in `question_fixed.png`) in SemiBold; on trial since
-  /// 2026-12-01 (user request) one step smaller and one step thinner:
-  /// 24 in Medium. Revert to 26 / w600 if it does not stay.
+  /// ≈ 26 × 1.33 in `question_fixed.png`) in SemiBold; the user chose
+  /// Medium (2026-12-01) and one size for every question (2026-12-30): 22, so
+  /// that the longest fits a Galaxy S23 without scrolling (24 does not).
   static const TextStyle questionText = TextStyle(
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: FontWeight.w500,
     height: 1.3,
     color: AppColors.ink,

@@ -271,7 +271,7 @@ class _StartButton extends ConsumerWidget {
 
 /// "Save settings" for the Mixed session and Weak spots quick starts (user
 /// request, 2026-12-01): stores the selections as the card's settings and
-/// closes Session Setup, back to Practice, where the card's footer strip
+/// closes Session Setup, back to Practice, where the card's settings pill
 /// shows them and a tap on the card starts them. Disabled while saving.
 class _SaveButton extends ConsumerWidget {
   const _SaveButton({required this.presetKey});

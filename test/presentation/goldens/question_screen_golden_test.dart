@@ -33,6 +33,11 @@ import '../../support/real_fonts.dart';
 /// Changes since the mockups, on the user's request (2026-12-01): titles one
 /// step larger (20), the question text in Medium, and the auto-advance bar
 /// in "Next question", drawn at 75 % as in the user's countdown mockups.
+/// Since 2026-12-30 the question text is 22, so that the longest question
+/// fits a Galaxy S23; question_long shows that one and has no mockup.
+/// Since 2026-12-31 the question card always has that question's height, so
+/// the keys are shorter than in the mockups and a shorter question is centred
+/// vertically in the card.
 void main() {
   late bool fontsLoaded;
 
@@ -53,14 +58,17 @@ void main() {
     bool keypadEnabled = true,
     String primaryLabel = 'Submit',
     bool primaryEnabled = true,
+    String questionText =
+        r'Revenue grew from $4.2M to $5.6M. What is the growth rate?',
+    String unit = '%',
   }) => QuestionViewData(
     titleName: 'Growth & CAGR',
     typeLabel: typeLabel,
     progress: progress,
     levelLabel: 'LEVEL 4',
-    questionText: r'Revenue grew from $4.2M to $5.6M. What is the growth rate?',
+    questionText: questionText,
     answerRow: answerRow,
-    unit: '%',
+    unit: unit,
     modeLabel: modeLabel,
     keypadEnabled: keypadEnabled,
     primaryLabel: primaryLabel,
@@ -216,6 +224,18 @@ void main() {
     );
     if (!await pumpQuestionView(tester, data)) return;
     await expectGolden('question_open');
+  });
+
+  testWidgets('question_long: the longest question', (tester) async {
+    final data = base(
+      questionText:
+          r'Price is $50 and variable cost is $30 per unit. Fixed costs are '
+          r'$180K. How many units are needed for a profit margin of 20%?',
+      answerRow: const AnswerRowState.typing('18000'),
+      unit: 'units',
+    );
+    if (!await pumpQuestionView(tester, data)) return;
+    await expectGolden('question_long');
   });
 
   testWidgets('question_end_session: the real sheet over the fixed state', (

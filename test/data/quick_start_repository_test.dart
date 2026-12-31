@@ -111,7 +111,7 @@ void main() {
           .getSingle();
       expect(kept.read<int>('n'), 1);
       final version = await old.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 2);
+      expect(version.read<int>('user_version'), old.schemaVersion);
     }();
   });
 }

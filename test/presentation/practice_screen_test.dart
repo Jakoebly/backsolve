@@ -17,8 +17,8 @@ import 'package:backsolve/presentation/screens/session_setup/session_setup_scree
 import 'package:backsolve/presentation/theme/app_theme.dart';
 import 'package:backsolve/data/repositories/session_repository.dart';
 import 'package:backsolve/presentation/widgets/play_button.dart';
+import 'package:backsolve/presentation/widgets/practice_category_card.dart';
 import 'package:backsolve/presentation/widgets/practice_quick_start_card.dart';
-import 'package:backsolve/presentation/widgets/practice_tile.dart';
 import 'package:backsolve/presentation/widgets/setup_back_button.dart';
 import 'package:backsolve_domain/backsolve_domain.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
@@ -33,20 +33,22 @@ import '../support/recording_answer_feedback.dart';
 
 /// Practice on a seeded in-memory database. The expected names are the
 /// category rows of `lib/data/seed/seed_data.dart`, in display order.
+///
+/// These run in the test font, whose glyphs are far wider than Roboto's,
+/// so names may wrap here where no device wraps them; heights and the fit
+/// are checked in real Roboto by `practice_layout_test.dart`.
 void main() {
   late AppDatabase db;
   final now = DateTime(2026, 9, 16, 15, 30);
 
   /// The seeded category names, in display order.
-  const expectedCards = [
+  const expectedNames = [
     'Percentages',
     'Multiplication',
     'Division & Ratios',
-    'Fractions to %',
     'Growth & CAGR',
     'Margins & Breakeven',
     'Big Numbers',
-    'Estimation',
   ];
 
   setUp(() async {
@@ -114,9 +116,9 @@ void main() {
   Finder quickStart(String title) =>
       find.widgetWithText(PracticeQuickStartCard, title);
 
-  /// The footer strip of the quick start card titled [title], found by its
+  /// The settings pill of the quick start card titled [title], found by its
   /// semantics label.
-  Finder strip(String title) => find.byWidgetPredicate(
+  Finder pill(String title) => find.byWidgetPredicate(
     (widget) =>
         widget is Semantics && widget.properties.label == '$title settings',
   );
@@ -125,22 +127,23 @@ void main() {
   Finder playOf(String title) =>
       find.descendant(of: quickStart(title), matching: find.byType(PlayButton));
 
-  /// Every category tile (the Multiple categories tile has a leading icon).
-  final categoryTiles = find.byWidgetPredicate(
-    (widget) => widget is PracticeTile && widget.leadingIcon == null,
+  /// The categories card.
+  final categoryCard = find.byType(PracticeCategoryCard);
+
+  /// Every category row (the Multiple categories row is the accent one).
+  final categoryRows = find.byWidgetPredicate(
+    (widget) => widget is PracticeCategoryRow && !widget.accent,
   );
 
-  /// The category tile labelled [name].
-  Finder categoryTile(String name) => find.byWidgetPredicate(
+  /// The category row labelled [name].
+  Finder categoryRow(String name) => find.byWidgetPredicate(
     (widget) =>
-        widget is PracticeTile &&
-        widget.leadingIcon == null &&
-        widget.label == name,
+        widget is PracticeCategoryRow && !widget.accent && widget.label == name,
   );
 
-  /// The full-width Multiple categories tile.
-  final multipleTile = find.byWidgetPredicate(
-    (widget) => widget is PracticeTile && widget.leadingIcon == Icons.tune,
+  /// The Multiple categories row.
+  final multipleRow = find.byWidgetPredicate(
+    (widget) => widget is PracticeCategoryRow && widget.accent,
   );
 
   /// Adds a category row after the seeded ones (outside the fake-async
@@ -166,10 +169,9 @@ void main() {
         ),
   );
 
-  testWidgets('shows the title and the PICK CATEGORIES section as in '
-      'practice.png (FR-014, FR-017–FR-019, US3 scenarios 1–2)', (
-    tester,
-  ) async {
+  testWidgets('shows the title, the two quick start cards and the '
+      'CATEGORIES card as in practice_list.png (FR-014, FR-017–FR-019, US3 '
+      'scenarios 1–2)', (tester) async {
     await onPractice(tester, () async {
       expect(find.text('Practice'), findsNWidgets(2), reason: 'title + tab');
       expect(
@@ -179,129 +181,251 @@ void main() {
       );
       expect(find.text('Backsolve'), findsNothing);
 
-      expect(find.text('PICK CATEGORIES'), findsOneWidget);
-      expect(find.text('CATEGORIES'), findsNothing);
+      // The old sections are gone: no labels above the cards, no grid
+      // divider.
+      expect(find.text('PICK CATEGORIES'), findsNothing);
+      expect(find.text('or'), findsNothing);
       expect(find.text('Custom session'), findsNothing);
       expect(find.text('Pick the categories to include'), findsNothing);
       expect(find.byIcon(Icons.checklist_rounded), findsNothing);
+      expect(find.byIcon(Icons.shuffle), findsNothing);
+      expect(find.byIcon(Icons.track_changes), findsNothing);
 
-      // Nothing between the label and the first row.
-      final label = tester.getRect(find.text('PICK CATEGORIES'));
-      final first = tester.getRect(categoryTiles.first);
-      expect(first.top, label.bottom + AppSpacing.xs);
-
-      // The divider, then Multiple categories, below the grid.
-      await tester.ensureVisible(multipleTile);
-      await tester.pumpAndSettle();
-      final or = tester.getRect(find.text('or'));
-      final lastCategory = tester.getRect(categoryTiles.last);
-      expect(or.top, greaterThan(lastCategory.bottom));
-      final multiple = tester.getRect(multipleTile);
-      expect(multiple.top, greaterThan(or.bottom));
-      final grid = tester
-          .getRect(categoryTiles.at(0))
-          .expandToInclude(tester.getRect(categoryTiles.at(1)));
-      expect(multiple.left, grid.left, reason: 'full content width');
-      expect(multiple.right, grid.right, reason: 'full content width');
-
-      Finder inMultiple(Finder finder) =>
-          find.descendant(of: multipleTile, matching: finder);
-      expect(inMultiple(find.byIcon(Icons.tune)), findsOneWidget);
-      expect(inMultiple(find.text('Multiple categories')), findsOneWidget);
-      expect(inMultiple(find.byIcon(Icons.chevron_right)), findsOneWidget);
-      expect(
-        inMultiple(find.byType(Text)),
-        findsOneWidget,
-        reason: 'no subtitle',
+      // Title, All categories, Weakest categories, categories card, in
+      // that order, all the same width.
+      final title = tester.getRect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              widget.data == 'Practice' &&
+              widget.style == AppTextStyles.screenTitle,
+        ),
       );
+      final all = tester.getRect(quickStart('All categories'));
+      final weakest = tester.getRect(quickStart('Weakest categories'));
+      final card = tester.getRect(categoryCard);
+      expect(all.top, title.bottom + AppSpacing.md);
+      expect(weakest.top, all.bottom + AppSizes.practiceCardGap);
+      expect(card.top, weakest.bottom + AppSizes.practiceCardGap);
+      for (final rect in [all, weakest, card]) {
+        expect(rect.left, AppSpacing.lg);
+        expect(rect.right, 360 - AppSpacing.lg);
+      }
+
+      // The label sits inside the card, the first row right below it.
+      final label = find.text('CATEGORIES');
+      expect(
+        find.descendant(of: categoryCard, matching: label),
+        findsOneWidget,
+      );
+      final first = tester.getRect(categoryRows.first);
+      expect(
+        first.top,
+        tester.getRect(label).bottom + AppSizes.categoryLabelGap,
+      );
+
+      // Multiple categories is the last row, after Big Numbers, in teal,
+      // with a chevron and no other glyph or text.
+      final multiple = tester.getRect(multipleRow);
+      expect(
+        multiple.top,
+        moreOrLessEquals(
+          tester.getRect(categoryRows.last).bottom + AppSpacing.xxs,
+          epsilon: 0.01,
+        ),
+        reason: 'set xxs lower, as in the mockup',
+      );
+      expect(multiple.left, card.left, reason: 'full card width');
+      expect(multiple.right, card.right, reason: 'full card width');
+      Finder inMultiple(Finder finder) =>
+          find.descendant(of: multipleRow, matching: finder);
+      final multipleText = inMultiple(find.text('Multiple categories'));
+      expect(multipleText, findsOneWidget);
+      expect(tester.widget<Text>(multipleText).style!.color, AppColors.primary);
+      expect(inMultiple(find.byIcon(Icons.chevron_right)), findsOneWidget);
+      expect(inMultiple(find.byType(Icon)), findsOneWidget);
+      expect(inMultiple(find.byType(Text)), findsOneWidget, reason: 'label');
+      expect(tester.takeException(), isNull, reason: 'no overflow');
     });
   });
 
-  testWidgets('lists the eight seeded categories in order, names only '
-      '(FR-016, US2 scenario 2)', (tester) async {
+  testWidgets('lists the six seeded categories in order, one row each, '
+      'names only (FR-016, US2 scenario 2)', (tester) async {
     await onPractice(tester, () async {
-      final tiles = tester.widgetList<PracticeTile>(categoryTiles).toList();
-      expect(tiles.map((tile) => tile.label), expectedCards);
+      final rows = tester
+          .widgetList<PracticeCategoryRow>(categoryRows)
+          .toList();
+      expect(rows.map((row) => row.label), expectedNames);
+      expect(rows.every((row) => row.divider), isTrue, reason: 'dividers');
+      expect(
+        tester.widget<PracticeCategoryRow>(multipleRow).divider,
+        isFalse,
+        reason: 'no line under the last row',
+      );
 
-      for (final name in expectedCards) {
-        final tile = categoryTile(name);
-        expect(tile, findsOneWidget, reason: name);
+      final card = tester.getRect(categoryCard);
+      Rect? previous;
+      for (final name in expectedNames) {
+        final row = categoryRow(name);
+        expect(row, findsOneWidget, reason: name);
+        final rect = tester.getRect(row);
+        // Stacked, each across the card's full width.
+        if (previous != null) {
+          expect(
+            rect.top,
+            moreOrLessEquals(previous.bottom, epsilon: 0.01),
+            reason: name,
+          );
+        }
+        expect(rect.left, card.left, reason: name);
+        expect(rect.right, card.right, reason: name);
+        expect(
+          rect.height,
+          greaterThanOrEqualTo(AppSizes.categoryRowHeight - 0.01),
+          reason: name,
+        );
+        previous = rect;
+
         final chevron = find.descendant(
-          of: tile,
+          of: row,
           matching: find.byIcon(Icons.chevron_right),
         );
         expect(chevron, findsOneWidget, reason: '$name chevron');
+        final icon = tester.widget<Icon>(chevron);
+        expect(icon.color, AppColors.primary, reason: '$name chevron colour');
+        expect(icon.size, AppSizes.iconChevron, reason: '$name chevron size');
+        final text = tester.widget<Text>(
+          find.descendant(of: row, matching: find.text(name)),
+        );
+        expect(text.style, AppTextStyles.categoryRow, reason: name);
         expect(
-          tester.widget<Icon>(chevron).color,
-          AppColors.primary,
-          reason: '$name chevron colour',
+          find.descendant(of: row, matching: find.byType(Text)),
+          findsOneWidget,
+          reason: '$name: no subtitle',
         );
       }
       expect(find.textContaining(RegExp(r'^Level \d')), findsNothing);
       expect(find.textContaining(RegExp(r'^\d+(\.\d)?s$')), findsNothing);
       expect(find.byIcon(Icons.signal_cellular_alt), findsNothing);
       expect(find.byIcon(Icons.timer), findsNothing);
-
-      // Two columns: the first two tiles share a row, the third starts the
-      // next one.
-      final rects = [
-        for (final tile in categoryTiles.evaluate())
-          tester.getRect(find.byWidget(tile.widget)),
-      ];
-      expect(rects[0].top, rects[1].top);
-      expect(rects[1].left, greaterThan(rects[0].right));
-      expect(rects[2].top, greaterThan(rects[0].bottom));
-      expect(rects[2].left, rects[0].left);
       expect(tester.takeException(), isNull, reason: 'no overflow');
     });
   });
 
-  testWidgets('the whole quick start card starts a session, while its footer '
-      'strip opens Session Setup instead', (tester) async {
+  testWidgets('each quick start card shows the bolt and QUICK START over its '
+      'title, the play circle, and its settings pill with "Edit"', (
+    tester,
+  ) async {
+    await onPractice(tester, () async {
+      expect(find.text('Mixed session'), findsNothing);
+      expect(find.text('Weak spots'), findsNothing);
+      expect(find.text('QUICK START'), findsNWidgets(2));
+      for (final (title, colour, overlineColour) in [
+        ('All categories', AppColors.onPrimary, AppColors.onPrimary),
+        ('Weakest categories', AppColors.ink, AppColors.textSecondary),
+      ]) {
+        final card = quickStart(title);
+        Finder inCard(Finder finder) =>
+            find.descendant(of: card, matching: finder);
+
+        final text = inCard(find.text(title));
+        expect(text, findsOneWidget, reason: title);
+        final style = tester.widget<Text>(text).style!;
+        expect(style.fontSize, AppTextStyles.cardTitle.fontSize);
+        expect(style.fontWeight, AppTextStyles.cardTitle.fontWeight);
+        expect(style.color, colour, reason: title);
+
+        final overline = inCard(find.text('QUICK START'));
+        expect(overline, findsOneWidget, reason: title);
+        expect(
+          tester.widget<Text>(overline).style!.color,
+          overlineColour,
+          reason: title,
+        );
+        final bolt = inCard(find.byIcon(Icons.bolt_rounded));
+        expect(bolt, findsOneWidget, reason: title);
+        expect(tester.widget<Icon>(bolt).color, overlineColour, reason: title);
+        expect(
+          tester.getRect(overline).bottom,
+          lessThan(tester.getRect(text).top),
+          reason: '$title: overline above the title',
+        );
+        expect(
+          tester.getRect(bolt).right,
+          lessThan(tester.getRect(overline).left),
+          reason: '$title: bolt before the overline',
+        );
+
+        // The play circle on the right, the pill below everything else.
+        final play = tester.getRect(playOf(title));
+        expect(play.width, AppSizes.playCircleSm, reason: title);
+        expect(play.left, greaterThan(tester.getRect(text).right));
+        final strip = tester.getRect(pill(title));
+        expect(strip.top, greaterThan(play.bottom), reason: title);
+        expect(strip.top, greaterThan(tester.getRect(text).bottom));
+        expect(
+          find.descendant(of: pill(title), matching: find.text('Edit')),
+          findsOneWidget,
+          reason: title,
+        );
+        expect(
+          find.descendant(of: pill(title), matching: find.byIcon(Icons.tune)),
+          findsOneWidget,
+          reason: title,
+        );
+        // Overline, title, summary and "Edit" are the card's only texts.
+        expect(inCard(find.byType(Text)), findsNWidgets(4), reason: title);
+      }
+      expect(tester.takeException(), isNull, reason: 'no overflow');
+    });
+  });
+
+  testWidgets('the whole quick start card starts a session, while its '
+      'settings pill opens Session Setup instead', (tester) async {
     await onPractice(tester, () async {
       final before = await sessions(tester);
 
-      // Anywhere on the card outside the strip starts the session.
-      await tester.tap(find.text('Mixed session'));
+      // Anywhere on the card outside the pill starts the session.
+      await tester.tap(find.text('All categories'));
       await tester.pumpAndSettle();
       expect(find.byType(QuestionScreen), findsOneWidget);
       expect(await sessions(tester), before + 1);
-      // Back to Practice for the strip (the end-session flow is covered by
+      // Back to Practice for the pill (the end-session flow is covered by
       // end_session_sheet_test.dart).
       appRouter.go(AppRoutes.practicePath);
       await tester.pumpAndSettle();
 
-      // The strip sits deeper in the tree, so it wins its own taps: it is
+      // The pill sits deeper in the tree, so it wins its own taps: it is
       // added to the gesture arena first and takes the sweep.
-      await tester.tap(strip('Mixed session'));
+      await tester.tap(pill('All categories'));
       await tester.pumpAndSettle();
       expect(find.text('SESSION TYPE'), findsOneWidget);
       expect(
         await sessions(tester),
         before + 1,
-        reason: 'the strip must not start a session',
+        reason: 'the pill must not start a session',
       );
     });
   });
 
-  testWidgets("the footer strip edits the card's settings: Save settings "
-      'closes Session Setup, the strip shows them, the card starts them, and '
+  testWidgets("the settings pill edits the card's settings: Save settings "
+      'closes Session Setup, the pill shows them, the card starts them, and '
       "Home's Mixed session follows", (tester) async {
     await onPractice(tester, () async {
       String summary(String title) {
         final card = tester.widget<PracticeQuickStartCard>(quickStart(title));
-        // The strip shows exactly the card's summary.
+        // The pill shows exactly the card's summary.
         expect(
-          find.descendant(of: strip(title), matching: find.text(card.summary)),
+          find.descendant(of: pill(title), matching: find.text(card.summary)),
           findsOneWidget,
         );
         return card.summary;
       }
 
-      expect(summary('Mixed session'), 'Timed · Adaptive · Exact');
-      expect(summary('Weak spots'), 'Timed · Adaptive · Exact');
+      expect(summary('All categories'), 'Timed · Adaptive · Exact');
+      expect(summary('Weakest categories'), 'Timed · Adaptive · Exact');
 
-      await tester.tap(strip('Mixed session'));
+      await tester.tap(pill('All categories'));
       await tester.pumpAndSettle();
       expect(find.text('Save settings'), findsOneWidget);
       expect(find.text('Start session'), findsNothing);
@@ -315,14 +439,14 @@ void main() {
 
       expect(find.byType(SessionSetupScreen), findsNothing);
       expect(find.byType(PracticeScreen), findsOneWidget);
-      expect(summary('Mixed session'), 'Fixed · L2 · Estimation');
+      expect(summary('All categories'), 'Fixed · L2 · Estimation');
       expect(
-        summary('Weak spots'),
+        summary('Weakest categories'),
         'Timed · Adaptive · Exact',
-        reason: 'Weak spots apart',
+        reason: 'Weakest categories apart',
       );
 
-      await tester.tap(find.text('Mixed session'));
+      await tester.tap(find.text('All categories'));
       await tester.pumpAndSettle();
       expect(find.text('Mixed Categories (Fixed)'), findsOneWidget);
       final config = SessionRouteParams.decode(
@@ -347,7 +471,7 @@ void main() {
   });
 
   group('quick starts open real sessions (feature 003 US7 scenarios 2, 6)', () {
-    testWidgets('Mixed session opens "Mixed Categories (Timed)" and records '
+    testWidgets('All categories opens "Mixed Categories (Timed)" and records '
         'it', (tester) async {
       await onPractice(tester, () async {
         final before = await sessions(tester);
@@ -359,12 +483,12 @@ void main() {
       });
     });
 
-    testWidgets('Weak spots opens a session on its content categories, with '
-        'no warning, and records it', (tester) async {
+    testWidgets('Weakest categories opens a session on its content '
+        'categories, with no warning, and records it', (tester) async {
       await onPractice(tester, () async {
         final before = await sessions(tester);
-        // Seeded weakest: Growth & CAGR, Margins & Breakeven, Estimation.
-        await tester.tap(find.text('Weak spots'));
+        // Seeded weakest: Division & Ratios, Growth & CAGR, Margins & Breakeven.
+        await tester.tap(find.text('Weakest categories'));
         await tester.pumpAndSettle();
         expect(find.byType(QuestionScreen), findsOneWidget);
         expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
@@ -373,10 +497,10 @@ void main() {
       });
     });
 
-    testWidgets('Weak spots whose categories all lack questions shows coming '
-        'soon and records nothing (FR-004)', (tester) async {
+    testWidgets('Weakest categories, when its categories all lack questions, '
+        'shows coming soon and records nothing (FR-004)', (tester) async {
       // Perfect accuracy takes the three content categories out of the
-      // weakest three: Estimation, Division & Ratios and Fractions to %.
+      // weakest three: Division & Ratios, Big Numbers and Multiplication.
       await tester.runAsync(
         () =>
             (db.update(db.categories)..where(
@@ -390,7 +514,7 @@ void main() {
       );
       await onPractice(tester, () async {
         final before = await sessions(tester);
-        await tester.tap(find.text('Weak spots'));
+        await tester.tap(find.text('Weakest categories'));
         await tester.pumpAndSettle();
         expect(find.text('Question answering is coming soon'), findsOneWidget);
         expect(find.byType(QuestionScreen), findsNothing);
@@ -401,7 +525,7 @@ void main() {
     });
   });
 
-  testWidgets('a category tile opens Session Setup titled with that '
+  testWidgets('a category row opens Session Setup titled with that '
       'category; back returns (FR-003)', (tester) async {
     await onPractice(tester, () async {
       await tester.ensureVisible(find.text('Margins & Breakeven'));
@@ -409,14 +533,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SessionSetupScreen), findsOneWidget);
       expect(find.text('Margins & Breakeven'), findsOneWidget);
-      expect(find.text('PICK CATEGORIES'), findsNothing);
+      expect(categoryCard, findsNothing);
       expect(find.text('SESSION TYPE'), findsOneWidget);
 
       await tester.tap(find.byType(SetupBackButton));
       await tester.pumpAndSettle();
       expect(find.byType(SessionSetupScreen), findsNothing);
-      expect(find.text('PICK CATEGORIES'), findsOneWidget);
-      expect(categoryTiles, findsNWidgets(8));
+      expect(categoryCard, findsOneWidget);
+      expect(categoryRows, findsNWidgets(6));
     });
   });
 
@@ -460,16 +584,24 @@ void main() {
 
       void mixed() =>
           expect(find.text('Mixed Categories (Timed)'), findsOneWidget);
-      void weak() {}
+      void weakest() {}
 
-      await startFrom(tester, find.text('Mixed session'), mixed);
-      await startFrom(tester, playOf('Mixed session'), mixed);
-      await startFrom(tester, find.text('Weak spots'), weak);
-      await startFrom(tester, playOf('Weak spots'), weak);
+      await startFrom(tester, find.text('All categories'), mixed);
+      await startFrom(tester, playOf('All categories'), mixed);
+      await startFrom(
+        tester,
+        find.descendant(
+          of: quickStart('All categories'),
+          matching: find.text('QUICK START'),
+        ),
+        mixed,
+      );
+      await startFrom(tester, find.text('Weakest categories'), weakest);
+      await startFrom(tester, playOf('Weakest categories'), weakest);
     });
 
-    testWidgets('Weak spots with no content categories shows coming soon '
-        'from the body and from the play button', (tester) async {
+    testWidgets('Weakest categories with no content categories shows coming '
+        'soon from the body and from the play button', (tester) async {
       // Perfect accuracy takes the three content categories out of the
       // weakest three, as in the coming-soon test above.
       await tester.runAsync(
@@ -485,7 +617,10 @@ void main() {
       );
       await onPractice(tester, () async {
         final before = await sessions(tester);
-        for (final target in [find.text('Weak spots'), playOf('Weak spots')]) {
+        for (final target in [
+          find.text('Weakest categories'),
+          playOf('Weakest categories'),
+        ]) {
           await tester.tap(target);
           await tester.pumpAndSettle();
           expect(
@@ -500,25 +635,26 @@ void main() {
       });
     });
 
-    testWidgets('each footer strip opens Session Setup in save mode for its '
-        'own preset, at its left edge, centre and chevron', (tester) async {
+    testWidgets('each settings pill opens Session Setup in save mode for its '
+        'own preset, at its left end, centre, "Edit" and chevron', (
+      tester,
+    ) async {
       await onPractice(tester, () async {
         final before = await sessions(tester);
         for (final (title, mode) in [
-          ('Mixed session', 'all'),
-          ('Weak spots', 'weakest'),
+          ('All categories', 'all'),
+          ('Weakest categories', 'weakest'),
         ]) {
-          final rect = tester.getRect(strip(title));
-          final chevron = tester.getCenter(
-            find.descendant(
-              of: strip(title),
-              matching: find.byIcon(Icons.chevron_right),
-            ),
+          final rect = tester.getRect(pill(title));
+          Offset centreOf(Finder finder) => tester.getCenter(
+            find.descendant(of: pill(title), matching: finder),
           );
           for (final point in [
-            rect.centerLeft + const Offset(4, 0),
+            // Inside the rounded end.
+            rect.centerLeft + Offset(rect.height / 2, 0),
             rect.center,
-            chevron,
+            centreOf(find.text('Edit')),
+            centreOf(find.byIcon(Icons.chevron_right)),
           ]) {
             await tester.tapAt(point);
             await tester.pumpAndSettle();
@@ -543,11 +679,13 @@ void main() {
       });
     });
 
-    testWidgets('a tap 1 dp above the strip starts the session, 1 dp below '
-        'opens Session Setup; one tap never does both', (tester) async {
+    testWidgets('a tap 1 dp above the pill starts the session, 1 dp inside '
+        'its top edge opens Session Setup; one tap never does both', (
+      tester,
+    ) async {
       await onPractice(tester, () async {
         final before = await sessions(tester);
-        final rect = tester.getRect(strip('Mixed session'));
+        final rect = tester.getRect(pill('All categories'));
 
         await tester.tapAt(Offset(rect.center.dx, rect.top - 1));
         await tester.pumpAndSettle();
@@ -573,7 +711,7 @@ void main() {
         tester,
         () async {
           final before = await sessions(tester);
-          for (final title in ['Mixed session', 'Weak spots']) {
+          for (final title in ['All categories', 'Weakest categories']) {
             final card = tester.widget<PracticeQuickStartCard>(
               quickStart(title),
             );
@@ -581,20 +719,20 @@ void main() {
             expect(card.onStart, isNull, reason: title);
             expect(card.onEditSettings, isNull, reason: title);
             expect(
-              tester.getSize(strip(title)).height,
-              AppSizes.quickStartFooterHeight,
+              tester.getSize(pill(title)).height,
+              AppSizes.quickStartPillHeight,
               reason: title,
             );
             loadingSizes[title] = tester.getSize(quickStart(title));
           }
 
           for (final target in [
-            find.text('Mixed session'),
-            playOf('Mixed session'),
-            strip('Mixed session'),
-            find.text('Weak spots'),
-            playOf('Weak spots'),
-            strip('Weak spots'),
+            find.text('All categories'),
+            playOf('All categories'),
+            pill('All categories'),
+            find.text('Weakest categories'),
+            playOf('Weakest categories'),
+            pill('Weakest categories'),
           ]) {
             await tester.tap(target, warnIfMissed: false);
             await tester.pumpAndSettle();
@@ -611,12 +749,12 @@ void main() {
         ],
       );
 
-      // A ready card with the same title and subtitle at the same width. Its
-      // summary is one short word: the test font wraps the real summaries,
-      // and a ready card rightly grows with its text.
-      for (final (title, subtitle, icon, teal) in [
-        ('Mixed session', 'All categories', Icons.shuffle, true),
-        ('Weak spots', 'Your weakest categories', Icons.track_changes, false),
+      // A ready card with the same title at the same width. Its summary is
+      // one short word: the test font wraps the real summaries, and a ready
+      // card rightly grows with its text.
+      for (final (title, teal) in [
+        ('All categories', true),
+        ('Weakest categories', false),
       ]) {
         final loading = loadingSizes[title]!;
         await tester.pumpWidget(
@@ -628,8 +766,6 @@ void main() {
                 width: loading.width,
                 child: PracticeQuickStartCard(
                   title: title,
-                  subtitle: subtitle,
-                  icon: icon,
                   teal: teal,
                   summary: 'Timed',
                   onStart: () {},
@@ -648,9 +784,11 @@ void main() {
     });
   });
 
-  group('category tiles', () {
-    testWidgets('every category tile opens Session Setup for its category, '
-        'from the label and from the chevron', (tester) async {
+  group('category rows', () {
+    testWidgets('every category row opens Session Setup for its category, '
+        'from the label, the chevron and the empty space between', (
+      tester,
+    ) async {
       final ids = (await tester.runAsync(
         () =>
             (db.select(db.categories)
@@ -658,21 +796,28 @@ void main() {
                 .map((row) => row.id)
                 .get(),
       ))!;
-      expect(ids, hasLength(expectedCards.length));
+      expect(ids, hasLength(expectedNames.length));
 
       await onPractice(tester, () async {
-        for (final (index, name) in expectedCards.indexed) {
-          final tile = categoryTile(name);
+        for (final (index, name) in expectedNames.indexed) {
+          final row = categoryRow(name);
+          final chevron = find.descendant(
+            of: row,
+            matching: find.byIcon(Icons.chevron_right),
+          );
           for (final target in [
-            find.descendant(of: tile, matching: find.text(name)),
-            find.descendant(
-              of: tile,
-              matching: find.byIcon(Icons.chevron_right),
+            () => tester.getCenter(
+              find.descendant(of: row, matching: find.text(name)),
             ),
+            () => tester.getCenter(chevron),
+            // In the gap between the name and the chevron.
+            () =>
+                tester.getCenter(chevron) -
+                const Offset(AppSizes.iconChevron / 2 + AppSpacing.xs / 2, 0),
           ]) {
-            await tester.ensureVisible(target);
+            await tester.ensureVisible(row);
             await tester.pumpAndSettle();
-            await tester.tap(target);
+            await tester.tapAt(target());
             await tester.pumpAndSettle();
             expect(
               find.byType(SessionSetupScreen),
@@ -692,27 +837,30 @@ void main() {
       });
     });
 
-    testWidgets('with nine categories the lone last tile keeps its column '
-        'width and the shared height', (tester) async {
+    testWidgets('with seven categories the seventh row follows Big Numbers, '
+        'before Multiple categories', (tester) async {
       await addCategory(tester, 'mental_math', 'Mental Math', 9);
       await onPractice(tester, () async {
-        expect(categoryTiles, findsNWidgets(9));
-        final rects = [
-          for (var i = 0; i < 9; i++) tester.getRect(categoryTiles.at(i)),
-        ];
-        expect(rects[8].left, rects[0].left);
-        expect(rects[8].width, rects[0].width);
-        for (final rect in rects) {
-          expect(rect.height, rects[0].height);
-        }
-        expect(rects[8].top, greaterThan(rects[7].bottom), reason: 'own row');
+        expect(categoryRows, findsNWidgets(7));
+        final rows = tester
+            .widgetList<PracticeCategoryRow>(categoryRows)
+            .map((row) => row.label);
+        expect(rows, [...expectedNames, 'Mental Math']);
+        await tester.ensureVisible(multipleRow);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(multipleRow).top,
+          moreOrLessEquals(
+            tester.getRect(categoryRow('Mental Math')).bottom + AppSpacing.xxs,
+            epsilon: 0.01,
+          ),
+        );
         expect(tester.takeException(), isNull);
       });
     });
 
-    testWidgets('at text scale 2.0 every tile grows to one shared height', (
-      tester,
-    ) async {
+    testWidgets('at text scale 2.0 the rows grow with their wrapped names '
+        'and nothing overflows', (tester) async {
       // Practice on its own: in the test font the shell's bottom bar labels
       // overflow at 2.0, and the bar is not part of this screen.
       tester.view.physicalSize = const Size(360, 800);
@@ -733,16 +881,26 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Estimation'), 200);
-      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'no overflow');
 
-      final heights = {
-        for (final tile in find.byType(PracticeTile).evaluate())
-          tester.getSize(find.byWidget(tile.widget)).height,
-      };
-      expect(find.byType(PracticeTile), findsAtLeastNWidgets(8));
-      expect(heights, hasLength(1), reason: 'one shared height: $heights');
-      expect(heights.single, greaterThan(AppSizes.practiceTileHeight));
+      for (final name in [...expectedNames, 'Multiple categories']) {
+        final row = name == 'Multiple categories'
+            ? multipleRow
+            : categoryRow(name);
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+        final rect = tester.getRect(row);
+        final text = tester.getRect(
+          find.descendant(of: row, matching: find.text(name)),
+        );
+        expect(
+          rect.height,
+          greaterThan(AppSizes.categoryRowHeight),
+          reason: name,
+        );
+        expect(text.top, greaterThan(rect.top), reason: name);
+        expect(text.bottom, lessThan(rect.bottom), reason: name);
+      }
       expect(tester.takeException(), isNull, reason: 'no overflow');
 
       await tester.pumpWidget(const SizedBox());
@@ -751,15 +909,20 @@ void main() {
   });
 
   group('Multiple categories', () {
-    testWidgets('Multiple categories opens custom mode from its left icon and '
+    testWidgets('Multiple categories opens custom mode from its label and '
         'its chevron', (tester) async {
       await onPractice(tester, () async {
         final before = await sessions(tester);
-        for (final icon in [Icons.tune, Icons.chevron_right]) {
-          final target = find.descendant(
-            of: multipleTile,
-            matching: find.byIcon(icon),
-          );
+        for (final target in [
+          find.descendant(
+            of: multipleRow,
+            matching: find.text('Multiple categories'),
+          ),
+          find.descendant(
+            of: multipleRow,
+            matching: find.byIcon(Icons.chevron_right),
+          ),
+        ]) {
           await tester.ensureVisible(target);
           await tester.pumpAndSettle();
           await tester.tap(target);
@@ -767,12 +930,12 @@ void main() {
           expect(
             find.byType(SessionSetupScreen),
             findsOneWidget,
-            reason: '$icon',
+            reason: '$target',
           );
           expect(appRouter.state.uri.queryParameters, {
             SessionSetupParams.mode: 'custom',
-          }, reason: '$icon');
-          expect(await sessions(tester), before, reason: '$icon');
+          }, reason: '$target');
+          expect(await sessions(tester), before, reason: '$target');
 
           await tester.tap(find.byType(SetupBackButton));
           await tester.pumpAndSettle();
@@ -781,37 +944,22 @@ void main() {
       });
     });
 
-    testWidgets('with eight categories every tile, Multiple categories '
-        'included, has one height', (tester) async {
-      await onPractice(tester, () async {
-        final tiles = find.byType(PracticeTile);
-        expect(tiles, findsNWidgets(9));
-        final heights = [
-          for (var i = 0; i < 9; i++) tester.getSize(tiles.at(i)).height,
-        ];
-        expect(
-          heights.reduce(max) - heights.reduce(min),
-          0,
-          reason: '$heights',
-        );
-        final multiple = tester.getRect(multipleTile);
-        expect(multiple.left, tester.getRect(categoryTiles.at(0)).left);
-        expect(multiple.right, tester.getRect(categoryTiles.at(1)).right);
-      });
-    });
-
-    testWidgets('while the categories load, the section keeps its shape and '
+    testWidgets('while the categories load, the card keeps its label and '
         'Multiple categories still works', (tester) async {
       await onPractice(
         tester,
         () async {
-          expect(categoryTiles, findsNothing);
+          expect(categoryRows, findsNothing);
           expect(find.byType(CircularProgressIndicator), findsNothing);
-          final label = tester.getRect(find.text('PICK CATEGORIES'));
-          final or = tester.getRect(find.text('or'));
-          final multiple = tester.getRect(find.text('Multiple categories'));
-          expect(or.top, greaterThan(label.bottom));
-          expect(multiple.top, greaterThan(or.bottom));
+          final label = tester.getRect(find.text('CATEGORIES'));
+          final multiple = tester.getRect(multipleRow);
+          expect(
+            multiple.top,
+            moreOrLessEquals(
+              label.bottom + AppSizes.categoryLabelGap + AppSpacing.xxs,
+              epsilon: 0.01,
+            ),
+          );
 
           await tester.tap(find.text('Multiple categories'));
           await tester.pumpAndSettle();
@@ -846,10 +994,10 @@ void main() {
     await onPractice(tester, () async {
       final before = await snapshot();
       for (final target in [
-        strip('Mixed session'),
-        strip('Weak spots'),
-        categoryTile('Percentages'),
-        multipleTile,
+        pill('All categories'),
+        pill('Weakest categories'),
+        categoryRow('Percentages'),
+        multipleRow,
       ]) {
         await tester.ensureVisible(target);
         await tester.pumpAndSettle();

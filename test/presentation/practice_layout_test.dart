@@ -9,8 +9,8 @@ import 'package:backsolve/presentation/providers/database_providers.dart';
 import 'package:backsolve/presentation/providers/session_runtime_providers.dart';
 import 'package:backsolve/presentation/screens/practice/practice_screen.dart';
 import 'package:backsolve/presentation/theme/app_theme.dart';
+import 'package:backsolve/presentation/widgets/practice_category_card.dart';
 import 'package:backsolve/presentation/widgets/practice_quick_start_card.dart';
-import 'package:backsolve/presentation/widgets/practice_tile.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -23,9 +23,9 @@ import '../support/real_fonts.dart';
 import '../support/recording_answer_feedback.dart';
 
 /// Practice's layout in real Roboto (the test font is far wider, so names
-/// would wrap where no device wraps them): the fit on a Galaxy S23
-/// (360 × 780) and other phones, the stretch when it fits, the scroll when
-/// it cannot, and the wrapping of the category names.
+/// would wrap where no device wraps them): the fit without scrolling on a
+/// Galaxy S23 (360 × 780) and other phones, the stretch when it fits, the
+/// scroll when it cannot, and the rows growing with large text.
 ///
 /// The frame is the shell on the seeded in-memory database, switched to
 /// Practice, at 1 px per dp, with the mockups' status bar (36 dp) and
@@ -128,81 +128,87 @@ void main() {
     }
   }
 
-  testWidgets("at 360 × 780 'Margins & Breakeven' wraps to two lines and "
-      'the other names stay on one', (tester) async {
+  /// The phone sizes that fit at the default text size, the S23 included.
+  const fitting = [
+    (Size(360, 780), 'Galaxy S23'),
+    (Size(360, 800), 'mockup frame'),
+    (Size(412, 892), 'large phone'),
+  ];
+
+  /// A quick start card at the default text size: `sm` padding around the
+  /// header row and the pill, `sm` apart: 12 + 50 + 12 + 34 + 12 = 120 dp.
+  const quickStartHeight =
+      AppSpacing.sm * 3 +
+      AppSizes.quickStartHeaderHeight +
+      AppSizes.quickStartPillHeight;
+
+  /// A small tolerance for laid-out positions.
+  const epsilon = 0.01;
+
+  testWidgets('at 360 × 780 every category name and summary takes one line', (
+    tester,
+  ) async {
     await pumpPractice(tester, const Size(360, 780), (layout) async {
-      for (final name in PracticeLayout.seededNames) {
-        final text = find.descendant(
-          of: layout.categoryTile(name),
-          matching: find.text(name),
+      for (final name in [
+        ...PracticeLayout.seededNames,
+        PracticeCategoryRow.multipleCategoriesLabel,
+      ]) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: layout.rowFinder, matching: find.text(name)),
         );
-        final paragraph = tester.renderObject<RenderParagraph>(text);
-        expect(
-          lineCount(paragraph),
-          name == 'Margins & Breakeven' ? 2 : 1,
-          reason: name,
-        );
-        final tile = tester.getRect(layout.categoryTile(name));
-        final textRect = tester.getRect(text);
-        expect(tile.contains(textRect.topLeft), isTrue, reason: name);
-        expect(
-          tile.contains(textRect.bottomRight - const Offset(0.01, 0.01)),
-          isTrue,
-          reason: name,
-        );
-        expect(paragraph.didExceedMaxLines, isFalse, reason: name);
+        expect(lineCount(paragraph), 1, reason: name);
+      }
+      for (final text in ['All categories', 'Weakest categories']) {
+        final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+        expect(lineCount(paragraph), 1, reason: text);
       }
       expect(tester.takeException(), isNull);
     });
   });
 
-  /// The phone sizes that fit at the default text size. The S23
-  /// (360 × 780) scrolls a little since the quick start cards grew to
-  /// 102 dp (user request); it has its own case below.
-  const fitting = [
-    (Size(360, 800), 'mockup frame'),
-    (Size(412, 892), 'large phone'),
-  ];
-
-  /// A small tolerance for laid-out positions.
-  const epsilon = 0.01;
-
-  testWidgets('fits at 360 × 800 and 412 × 892 at the default text size', (
+  testWidgets('at 360 × 780, 360 × 800 and 412 × 892 the screen fits without '
+      'scrolling and the categories card fills it down to the bar', (
     tester,
   ) async {
     for (final (size, name) in fitting) {
       await pumpPractice(tester, size, (layout) async {
-        final where = '$name $size, spare ${layout.spare} dp';
-        // ignore: avoid_print
-        print('Practice spare height at $size: ${layout.spare} dp');
+        final where = '$name $size';
         expect(layout.position.maxScrollExtent, 0, reason: where);
         expect(
-          layout.multiple.bottom,
-          lessThanOrEqualTo(layout.bar.top - AppSpacing.sm),
+          layout.categoryCard.bottom,
+          moreOrLessEquals(
+            layout.bar.top - AppSizes.practiceCardGap,
+            epsilon: epsilon,
+          ),
           reason: where,
         );
-        for (final tile in layout.tiles) {
-          expect(tile.height, AppSizes.practiceTileHeight, reason: where);
-        }
-        for (final card in layout.cards) {
+        expect(layout.multipleFinder.hitTestable(), findsOneWidget);
+        // The rows share the spare height equally.
+        final rows = layout.rows;
+        expect(rows, hasLength(7), reason: where);
+        expect(rows.first.height, greaterThan(AppSizes.categoryRowHeight));
+        for (final row in rows) {
           expect(
-            card.height,
-            AppSizes.quickStartHeaderHeight + AppSizes.quickStartFooterHeight,
+            row.height,
+            moreOrLessEquals(rows.first.height, epsilon: epsilon),
             reason: where,
           );
+        }
+        for (final card in layout.cards) {
+          expect(card.height, quickStartHeight, reason: where);
         }
         expect(tester.takeException(), isNull, reason: where);
       });
     }
   });
 
-  testWidgets('a drag stretches and springs back without scrolling at both '
-      'sizes that fit', (tester) async {
+  testWidgets('a drag stretches and springs back without scrolling at every '
+      'size that fits', (tester) async {
     for (final (size, name) in fitting) {
       await pumpPractice(tester, size, (layout) async {
         final where = '$name $size';
         final title = layout.title;
-        final multiple = layout.multiple;
+        final card = layout.categoryCard;
         expect(
           find.descendant(
             of: find.byType(PracticeScreen),
@@ -229,79 +235,43 @@ void main() {
         );
         expect(layout.position.pixels, 0, reason: where);
         expect(layout.title, title, reason: where);
-        expect(layout.multiple, multiple, reason: where);
+        expect(layout.categoryCard, card, reason: where);
       });
     }
   });
 
-  testWidgets('on the S23 (360 × 780) the screen scrolls by 13 dp and the '
-      'last tile clears the bar', (tester) async {
-    await pumpPractice(tester, const Size(360, 780), (layout) async {
-      final extent = layout.position.maxScrollExtent;
-      // ignore: avoid_print
-      print('Practice scroll extent at 360 × 780: $extent dp');
-      expect(extent, moreOrLessEquals(13, epsilon: epsilon));
-      for (final tile in layout.tiles) {
-        expect(tile.height, AppSizes.practiceTileHeight);
-      }
-      for (final card in layout.cards) {
-        expect(
-          card.height,
-          AppSizes.quickStartHeaderHeight + AppSizes.quickStartFooterHeight,
-        );
-      }
-
-      layout.position.jumpTo(extent);
-      await tester.pumpAndSettle();
-      expect(layout.multipleFinder.hitTestable(), findsOneWidget);
-      expect(
-        layout.multiple.bottom,
-        moreOrLessEquals(layout.bar.top - AppSpacing.sm, epsilon: epsilon),
-      );
-      expect(tester.takeException(), isNull);
-    });
-  });
-
-  testWidgets('on 412 × 892 the content stays anchored at the top and the '
-      'spare height is below it', (tester) async {
-    late double phoneTop;
-    await pumpPractice(tester, const Size(360, 800), (layout) async {
-      phoneTop = layout.title.top;
-    });
-    await pumpPractice(tester, const Size(412, 892), (layout) async {
-      expect(layout.title.top, phoneTop);
-      expect(
-        layout.bar.top - layout.multiple.bottom,
-        greaterThan(AppSpacing.sm),
-      );
-    });
-  });
-
-  testWidgets('with ten categories at 360 × 780 the screen scrolls and the '
-      'last tile clears the bar', (tester) async {
+  testWidgets('with eight categories at 360 × 780 the screen scrolls and the '
+      'card clears the bar', (tester) async {
     await pumpPractice(tester, const Size(360, 780), (layout) async {
       expect(layout.position.maxScrollExtent, greaterThan(0));
       layout.position.jumpTo(layout.position.maxScrollExtent);
       await tester.pumpAndSettle();
       expect(layout.multipleFinder.hitTestable(), findsOneWidget);
       expect(
-        layout.multiple.bottom,
-        moreOrLessEquals(layout.bar.top - AppSpacing.sm, epsilon: epsilon),
+        layout.categoryCard.bottom,
+        moreOrLessEquals(
+          layout.bar.top - AppSizes.practiceCardGap,
+          epsilon: epsilon,
+        ),
       );
-      final heights = {for (final tile in layout.tiles) tile.height};
-      expect(layout.tiles, hasLength(11));
-      expect(heights, hasLength(1), reason: '$heights');
+      expect(layout.rows, hasLength(9));
+      for (final row in layout.rows) {
+        expect(
+          row.height,
+          moreOrLessEquals(AppSizes.categoryRowHeight, epsilon: epsilon),
+        );
+      }
       expect(tester.takeException(), isNull);
     }, extraCategories: const ['Mental Math', 'Market Sizing']);
   });
 
-  testWidgets('at text scale 2.0 on 360 × 780 everything wraps, nothing '
-      'clips, and the screen scrolls', (tester) async {
+  testWidgets('at text scale 2.0 on 360 × 780 the rows grow, nothing clips, '
+      'and the screen scrolls', (tester) async {
     await pumpPractice(tester, const Size(360, 780), (layout) async {
       expect(layout.position.maxScrollExtent, greaterThan(0));
       expect(tester.takeException(), isNull);
 
-      for (final parent in [layout.cardFinder, layout.tileFinder]) {
+      for (final parent in [layout.cardFinder, layout.rowFinder]) {
         for (final element
             in find
                 .descendant(of: parent, matching: find.byType(RichText))
@@ -314,15 +284,14 @@ void main() {
           );
         }
       }
-
-      final heights = {for (final tile in layout.tiles) tile.height};
-      expect(heights, hasLength(1), reason: '$heights');
-      expect(heights.single, greaterThan(AppSizes.practiceTileHeight));
+      for (final row in layout.rows) {
+        expect(row.height, greaterThan(AppSizes.categoryRowHeight));
+      }
 
       const safeTop = 36.0;
       final items = [
         for (var i = 0; i < 2; i++) layout.cardFinder.at(i),
-        for (var i = 0; i < layout.tiles.length; i++) layout.tileFinder.at(i),
+        for (var i = 0; i < layout.rows.length; i++) layout.rowFinder.at(i),
       ];
       for (final (index, item) in items.indexed) {
         await tester.ensureVisible(item);
@@ -335,7 +304,9 @@ void main() {
         );
         expect(
           rect.bottom,
-          lessThanOrEqualTo(layout.bar.top - AppSpacing.sm + epsilon),
+          lessThanOrEqualTo(
+            layout.bar.top - AppSizes.practiceCardGap + epsilon,
+          ),
           reason: '$index',
         );
       }
@@ -343,8 +314,11 @@ void main() {
       layout.position.jumpTo(layout.position.maxScrollExtent);
       await tester.pumpAndSettle();
       expect(
-        layout.multiple.bottom,
-        moreOrLessEquals(layout.bar.top - AppSpacing.sm, epsilon: epsilon),
+        layout.categoryCard.bottom,
+        moreOrLessEquals(
+          layout.bar.top - AppSizes.practiceCardGap,
+          epsilon: epsilon,
+        ),
       );
       expect(tester.takeException(), isNull);
     }, textScale: 2.0);
@@ -359,8 +333,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(layout.multipleFinder.hitTestable(), findsOneWidget);
       expect(
-        layout.multiple.bottom,
-        lessThanOrEqualTo(layout.bar.top - AppSpacing.sm + epsilon),
+        layout.categoryCard.bottom,
+        lessThanOrEqualTo(layout.bar.top - AppSizes.practiceCardGap + epsilon),
       );
       expect(tester.takeException(), isNull);
     });
@@ -382,11 +356,9 @@ class PracticeLayout {
     'Percentages',
     'Multiplication',
     'Division & Ratios',
-    'Fractions to %',
     'Growth & CAGR',
     'Margins & Breakeven',
     'Big Numbers',
-    'Estimation',
   ];
 
   /// The "Practice" title (the tab label shares the text, not the style).
@@ -399,27 +371,21 @@ class PracticeLayout {
 
   Rect get title => tester.getRect(titleFinder);
 
-  /// Every tile, the Multiple categories tile last.
-  Finder get tileFinder => find.byType(PracticeTile);
+  /// Every row of the categories card, Multiple categories last.
+  Finder get rowFinder => find.byType(PracticeCategoryRow);
 
-  List<Rect> get tiles => [
-    for (var i = 0; i < tileFinder.evaluate().length; i++)
-      tester.getRect(tileFinder.at(i)),
+  List<Rect> get rows => [
+    for (var i = 0; i < rowFinder.evaluate().length; i++)
+      tester.getRect(rowFinder.at(i)),
   ];
 
-  Finder categoryTile(String name) => find.byWidgetPredicate(
-    (widget) =>
-        widget is PracticeTile &&
-        widget.leadingIcon == null &&
-        widget.label == name,
-  );
-
-  /// The full-width Multiple categories tile.
+  /// The Multiple categories row.
   Finder get multipleFinder => find.byWidgetPredicate(
-    (widget) => widget is PracticeTile && widget.leadingIcon == Icons.tune,
+    (widget) => widget is PracticeCategoryRow && widget.accent,
   );
 
-  Rect get multiple => tester.getRect(multipleFinder);
+  /// The categories card.
+  Rect get categoryCard => tester.getRect(find.byType(PracticeCategoryCard));
 
   Finder get cardFinder => find.byType(PracticeQuickStartCard);
 
@@ -450,8 +416,4 @@ class PracticeLayout {
 
   ScrollPosition get position =>
       tester.state<ScrollableState>(scrollableFinder).position;
-
-  /// The height left between the Multiple categories tile and the bar's
-  /// `sm` clearance.
-  double get spare => bar.top - AppSpacing.sm - multiple.bottom;
 }
