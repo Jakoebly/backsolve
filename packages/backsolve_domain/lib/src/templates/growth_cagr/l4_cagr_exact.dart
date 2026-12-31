@@ -4,14 +4,14 @@ import '../../models/difficulty_level.dart';
 import '../../questions/question_template.dart';
 import '../../questions/template_helpers.dart';
 
-/// Growth & CAGR L4, row 2: "Revenue grew from ${a}M to ${b}M over {c}
-/// years. What is the CAGR?" with an exact whole rate.
+/// Growth & CAGR L4, row 2: "Revenue grew from ${a}M to ${b}M in {c} years.
+/// What is the CAGR?" with an exact whole rate.
 ///
-/// c: 2 or 3 · a: 100 to 900 in steps of 100 (2 years), or 1,000 to 5,000
-/// in steps of 1,000 (3 years) · b: a grown for c years at a whole rate
-/// (10 to 100 % in steps of 10 for 2 years; 10 to 50 % in steps of 10 for
-/// 3 years), computed in integers · answer that rate · unit %.
-/// Example: Revenue grew from $300M to $507M over 2 years. … → 30 %.
+/// c: 2 or 3 · a: 100 to 900 in steps of 100 (2 years), or 1,000 to 5,000 in
+/// steps of 1,000 (3 years) · b: a grown for c years at a whole rate (10 to 100
+/// % in steps of 10 for 2 years; 10 to 50 % in steps of 10 for 3 years),
+/// computed in integers · answer that rate · unit %.
+/// Example: Revenue grew from $300M to $507M in 2 years. … → 30 %.
 const cagrExactTemplate = QuestionTemplate(
   id: 'growth_cagr.cagr_exact',
   level: DifficultyLevel.l4,
@@ -43,7 +43,7 @@ QuestionDraft _generate(Random random) {
     return QuestionDraft(
       text:
           'Revenue grew from \$${groupThousands(a)}M to '
-          '\$${groupThousands(b)}M over $c years. What is the CAGR?',
+          '\$${groupThousands(b)}M in $c years. What is the CAGR?',
       answer: rate.toDouble(),
       unit: '%',
     );

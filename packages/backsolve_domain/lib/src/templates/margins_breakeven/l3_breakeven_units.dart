@@ -4,14 +4,14 @@ import '../../models/difficulty_level.dart';
 import '../../questions/question_template.dart';
 import '../../questions/template_helpers.dart';
 
-/// Margins & Breakeven L3, row 2: "Price ${a}, variable cost ${b}, fixed
-/// costs ${c}K. How many units to break even?"
+/// Margins & Breakeven L3, row 2: "Price is ${a} and variable cost is ${b} per
+/// unit. Fixed costs are ${c}K. How many units are needed to break even?"
 ///
-/// a − b (contribution per unit): 4, 5, 8, 10, 12, 15, 16, 20, 25 or 40 ·
-/// a: contribution + 5 to 99 · c: chosen so the answer is 1,000 to 60,000 in
-/// steps of 1,000 · answer c × 1,000 / (a − b) · unit units.
-/// Example: Price $45, variable cost $30, fixed costs $150K. … →
-/// 10,000 units.
+/// a − b (contribution per unit): 4, 5, 8, 10, 12, 15, 16, 20, 25 or 40 · a:
+/// contribution + 5 to 99 · c: chosen so the answer is 1,000 to 60,000 in steps
+/// of 1,000 · answer c × 1,000 / (a − b) · unit units.
+/// Example: Price is $45 and variable cost is $30 per unit. Fixed costs are
+/// $150K. … → 10,000 units.
 const breakevenUnitsTemplate = QuestionTemplate(
   id: 'margins_breakeven.breakeven_units',
   level: DifficultyLevel.l3,
@@ -29,8 +29,9 @@ QuestionDraft _generate(Random random) {
   final c = units ~/ 1000 * contribution;
   return QuestionDraft(
     text:
-        'Price \$$a, variable cost \$$b, fixed costs \$${groupThousands(c)}K. '
-        'How many units to break even?',
+        'Price is \$$a and variable cost is \$$b per unit. '
+        'Fixed costs are \$${groupThousands(c)}K. '
+        'How many units are needed to break even?',
     answer: units.toDouble(),
     unit: 'units',
   );

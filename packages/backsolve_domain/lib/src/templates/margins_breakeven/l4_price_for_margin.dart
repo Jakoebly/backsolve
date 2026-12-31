@@ -5,12 +5,12 @@ import '../../questions/question_template.dart';
 import '../../questions/template_helpers.dart';
 
 /// Margins & Breakeven L4, row 1: "A product costs ${a} to make. What price
-/// gives a {b}% gross margin?"
+/// gives a gross margin of {b}%?"
 ///
-/// b: 20, 25, 40, 50, 60, 75 or 80 · a: a price of 10 to 500 less b %
-/// (whole numbers only) · answer the price, a / (1 − b/100) · no unit.
-/// Example: A product costs $30 to make. What price gives a 40% gross
-/// margin? → 50.
+/// b: 20, 25, 40, 50, 60, 75 or 80 · a: a price of 10 to 500 less b % (whole
+/// numbers only) · answer the price, a / (1 − b/100) · unit $.
+/// Example: A product costs $30 to make. What price gives a gross margin of
+/// 40%? → 50 $.
 const priceForMarginTemplate = QuestionTemplate(
   id: 'margins_breakeven.price_for_margin',
   level: DifficultyLevel.l4,
@@ -26,8 +26,9 @@ QuestionDraft _generate(Random random) {
     return QuestionDraft(
       text:
           'A product costs \$${groupThousands(a)} to make. '
-          'What price gives a $b% gross margin?',
+          'What price gives a gross margin of $b%?',
       answer: price.toDouble(),
+      unit: r'$',
     );
   }
 }

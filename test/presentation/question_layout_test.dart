@@ -4,11 +4,14 @@ import 'package:backsolve/presentation/screens/session/question_view.dart';
 import 'package:backsolve/presentation/theme/app_theme.dart';
 import 'package:backsolve/presentation/widgets/answer_row.dart';
 import 'package:backsolve/presentation/widgets/keypad.dart';
+import 'package:backsolve/presentation/widgets/question_card.dart';
 import 'package:backsolve/presentation/widgets/session_progress_card.dart';
 import 'package:backsolve_domain/backsolve_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/real_fonts.dart';
 
 /// The question screen's layout budget (FR-012, plan.md "Constraints"):
 /// no overflow on the reference phones or in landscape (where it scrolls),
@@ -32,20 +35,23 @@ void main() {
     return longest;
   }();
 
-  QuestionViewData data(AnswerRowState answerRow, {String unit = 'units'}) =>
-      QuestionViewData(
-        titleName: 'Margins & Breakeven',
-        typeLabel: '(Fixed)',
-        progress: const FixedProgress(questionNumber: 20, answeredCount: 19),
-        levelLabel: 'LEVEL 5',
-        questionText: longestText,
-        answerRow: answerRow,
-        unit: unit,
-        modeLabel: 'Estimation',
-        keypadEnabled: true,
-        primaryLabel: 'Next question',
-        primaryEnabled: true,
-      );
+  QuestionViewData data(
+    AnswerRowState answerRow, {
+    String unit = 'units',
+    String? text,
+  }) => QuestionViewData(
+    titleName: 'Margins & Breakeven',
+    typeLabel: '(Fixed)',
+    progress: const FixedProgress(questionNumber: 20, answeredCount: 19),
+    levelLabel: 'LEVEL 5',
+    questionText: text ?? longestText,
+    answerRow: answerRow,
+    unit: unit,
+    modeLabel: 'Estimation',
+    keypadEnabled: true,
+    primaryLabel: 'Next question',
+    primaryEnabled: true,
+  );
 
   Future<void> pumpAt(
     WidgetTester tester,
@@ -75,8 +81,8 @@ void main() {
       .position
       .maxScrollExtent;
 
-  test('the longest template text fits the 90-character budget', () {
-    expect(longestText.length, inInclusiveRange(60, 90), reason: longestText);
+  test('the longest template text fits the 125-character budget', () {
+    expect(longestText.length, inInclusiveRange(60, 125), reason: longestText);
   });
 
   for (final size in const [
@@ -149,5 +155,116 @@ void main() {
       greaterThan(fitted.size.width),
       reason: 'scaled down to fit',
     );
+  });
+
+  testWidgets('the answer row and the keypad stay in place whatever the '
+      'length of the question', (tester) async {
+    const size = Size(360, 800);
+    const state = AnswerRowState.empty();
+    await pumpAt(tester, size, data(state, text: 'What is 7 × 8?'));
+    final row = tester.getRect(find.byType(AnswerRow));
+    final keypad = tester.getRect(find.byType(Keypad));
+    await pumpAt(tester, size, data(state, text: QuestionCard.tallestText));
+    expect(tester.getRect(find.byType(AnswerRow)), row);
+    expect(tester.getRect(find.byType(Keypad)), keypad);
+  });
+
+  testWidgets('a short question is centred vertically below the level, at '
+      'the left edge', (tester) async {
+    await pumpAt(
+      tester,
+      const Size(360, 800),
+      data(const AnswerRowState.empty(), text: 'What is 7 × 8?'),
+    );
+    final room = tester.getRect(
+      find.descendant(
+        of: find.byType(QuestionCard),
+        matching: find.byType(Stack),
+      ),
+    );
+    final text = tester.getRect(find.text('What is 7 × 8?'));
+    final level = tester.getRect(find.text('LEVEL 5'));
+    expect(text.height, lessThan(room.height));
+    expect(text.center.dy, moreOrLessEquals(room.center.dy));
+    expect(text.left, level.left);
+    expect(level.bottom, lessThan(room.top));
+  });
+
+  // Last in the file: once loaded, the real fonts stay for later tests.
+  testWidgets('in real Roboto, no question is taller than the room the card '
+      'reserves', (tester) async {
+    if (!await loadRealFonts()) {
+      markTestSkipped('Roboto not found in the Flutter SDK cache');
+      return;
+    }
+    final style = buildAppTheme().textTheme.bodyMedium!.merge(
+      AppTextStyles.questionText,
+    );
+    int lines(String text, double width) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: width);
+      final count = painter.computeLineMetrics().length;
+      painter.dispose();
+      return count;
+    }
+
+    final tooTall = <String>{};
+    for (final screen in const [320.0, 360.0, 384.0, 393.0, 412.0, 430.0]) {
+      await pumpAt(
+        tester,
+        Size(screen, 900),
+        data(const AnswerRowState.empty()),
+      );
+      final width = tester
+          .getSize(
+            find.descendant(
+              of: find.byType(QuestionCard),
+              matching: find.byType(Stack),
+            ),
+          )
+          .width;
+      final reserved = lines(QuestionCard.tallestText, width);
+      for (final template in categoryRegistry.expand((c) => c.templates)) {
+        final random = Random(7);
+        for (var i = 0; i < 300; i++) {
+          final text = template.generate(random).text;
+          final needed = lines(text, width);
+          if (needed > reserved) {
+            tooTall.add('$screen ${template.id}: $needed > $reserved');
+          }
+        }
+      }
+    }
+    expect(tooTall, isEmpty);
+  });
+
+  testWidgets('Galaxy S23 in real Roboto: every template fits without '
+      'scrolling', (tester) async {
+    if (!await loadRealFonts()) {
+      markTestSkipped('Roboto not found in the Flutter SDK cache');
+      return;
+    }
+    const insets = FakeViewPadding(top: 36, bottom: 21);
+    tester.view
+      ..padding = insets
+      ..viewPadding = insets;
+    final tooTall = <String, double>{};
+    for (final template in categoryRegistry.expand((c) => c.templates)) {
+      final random = Random(7);
+      var longest = '';
+      for (var i = 0; i < 300; i++) {
+        final text = template.generate(random).text;
+        if (text.length > longest.length) longest = text;
+      }
+      await pumpAt(
+        tester,
+        const Size(360, 780),
+        data(const AnswerRowState.empty(), text: longest),
+      );
+      if (maxScroll(tester) > 0) tooTall[template.id] = maxScroll(tester);
+    }
+    expect(tooTall, isEmpty);
   });
 }

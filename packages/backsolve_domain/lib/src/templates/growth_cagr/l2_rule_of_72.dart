@@ -4,15 +4,14 @@ import '../../models/difficulty_level.dart';
 import '../../questions/question_template.dart';
 import '../../questions/template_helpers.dart';
 
-/// Growth & CAGR L2, row 1: "Using the rule of 72, how many years does it
-/// take to double at {a}% a year?"
+/// Growth & CAGR L2, row 1: "Sales are ${a}M and grow {b}% per year. Using
+/// the rule of 72, how many years until they reach ${c}M?"
 ///
-/// a: 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24, 30 or 36 · answer
-/// 72 / a, in tenths (never a tie) · unit years.
-/// Example: … double at 8% a year? → 9 years.
-///
-/// Only 16 distinct texts: the L2 pool relies on `two_year_value` for its
-/// FR-026 size.
+/// a: 10 to 90, steps of 10 · b: 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 18, 20
+/// or 24 · c: double a, or quadruple a from 6 % up · answer 72 / b per
+/// doubling, in tenths (never a tie) · unit years.
+/// Example: Sales are $50M and grow 8% per year. Using the rule of 72, how
+/// many years until they reach $100M? → 9 years.
 const ruleOf72Template = QuestionTemplate(
   id: 'growth_cagr.rule_of_72',
   level: DifficultyLevel.l2,
@@ -20,15 +19,19 @@ const ruleOf72Template = QuestionTemplate(
 );
 
 QuestionDraft _generate(Random random) {
-  final a = pick(random, const [
-    2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24, 30, 36, //
+  final a = pickOf(random, from: 10, to: 90, step: 10);
+  final b = pick(random, const [
+    2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24, //
   ]);
-  // Every listed rate divides 720, so 72 / a is a whole number of tenths.
-  final tenths = 720 ~/ a;
+  // Below 6 % quadrupling takes 28 years or more, so only doubling is asked.
+  final doublings = b < 6 ? 1 : pick(random, const [1, 2]);
+  final c = a * (doublings == 1 ? 2 : 4);
+  // Every listed rate divides 720, so 72 / b is a whole number of tenths.
+  final tenths = 720 ~/ b * doublings;
   return QuestionDraft(
     text:
-        'Using the rule of 72, how many years does it take to double at '
-        '$a% a year?',
+        'Sales are \$${a}M and grow $b% per year. '
+        'Using the rule of 72, how many years until they reach \$${c}M?',
     answer: tenths / 10,
     unit: 'years',
   );

@@ -21,7 +21,7 @@ const snapshots = <String, ({String text, String answer, String? unit})>{
     unit: null,
   ),
   'percentages.what_percent_easy': (
-    text: r'What percent of 100 is 40?',
+    text: r'What is 40 as a percentage of 100?',
     answer: '40',
     unit: '%',
   ),
@@ -31,10 +31,11 @@ const snapshots = <String, ({String text, String answer, String? unit})>{
     answer: '228',
     unit: null,
   ),
-  'percentages.percent_increase_round': (
-    text: r'Sales rose from $50K to $65K. What is the percentage increase?',
-    answer: '30',
-    unit: '%',
+  'percentages.whole_from_part': (
+    text:
+        r'Marketing costs are $85K, which is 25% of revenue. What is the revenue?',
+    answer: '340',
+    unit: r'$K',
   ),
   // L3
   'percentages.percent_of_any': (
@@ -49,25 +50,25 @@ const snapshots = <String, ({String text, String answer, String? unit})>{
   ),
   // L4
   'percentages.reverse_increase': (
-    text: r'After a 10% increase, the price is $220. What was it before?',
+    text: r'A price rises 10% to $220. What was its value before?',
     answer: '200',
-    unit: null,
+    unit: r'$',
   ),
   'percentages.points_vs_percent': (
-    text: r'Market share rose from 4% to 17%. By what percentage did it grow?',
+    text: r'Market share rose from 4% to 17%. What is the relative increase?',
     answer: '325',
     unit: '%',
   ),
   // L5
   'percentages.reverse_discount': (
     text:
-        r'After a 35% discount, a product sells for $390. What was the original price?',
+        r'A product is discounted by 35% and now costs $390. What was the original price?',
     answer: '600',
-    unit: null,
+    unit: r'$',
   ),
   'percentages.net_change': (
     text:
-        r'A price rises 60% and then falls 20%. What is the net percentage increase?',
+        r'A price rises 60% and then falls 20%. What is the total percentage increase?',
     answer: '28',
     unit: '%',
   ),
@@ -80,32 +81,33 @@ const snapshots = <String, ({String text, String answer, String? unit})>{
     unit: '%',
   ),
   'growth_cagr.next_year_size': (
-    text: r'A market worth $500M grows 50% this year. How big is it next year?',
+    text: r'A market is worth $500M and grows by 50%. What is its new size?',
     answer: '750',
     unit: r'$M',
   ),
   // L2
   'growth_cagr.rule_of_72': (
     text:
-        r'Using the rule of 72, how many years does it take to double at 6% a year?',
-    answer: '12',
+        r'Sales are $70M and grow 5% per year. Using the rule of 72, how many years until they reach $140M?',
+    answer: '14.4',
     unit: 'years',
   ),
   'growth_cagr.two_year_value': (
     text:
-        r'Sales of $70M grow 50% a year for two years. What are sales after two years?',
+        r'Sales are $70M and grow 50% per year. What are the sales after 2 years?',
     answer: '157.5',
     unit: r'$M',
   ),
   // L3
   'growth_cagr.growth_needed': (
-    text: r'Revenue is $24M. What growth rate takes it to $28M next year?',
+    text:
+        r'Revenue is $24M and the target is $28M. What growth rate is needed to meet the target?',
     answer: '16.7',
     unit: '%',
   ),
   'growth_cagr.two_year_total': (
-    text: r'Sales grow 19% a year for two years. What is the total growth?',
-    answer: '41.6',
+    text: r'Sales grow 22% per year for 2 years. What is the total growth?',
+    answer: '48.8',
     unit: '%',
   ),
   // L4
@@ -115,20 +117,18 @@ const snapshots = <String, ({String text, String answer, String? unit})>{
     unit: '%',
   ),
   'growth_cagr.cagr_exact': (
-    text: r'Revenue grew from $100M to $256M over 2 years. What is the CAGR?',
+    text: r'Revenue grew from $100M to $256M in 2 years. What is the CAGR?',
     answer: '60',
     unit: '%',
   ),
   // L5
   'growth_cagr.cagr_three_years': (
-    text:
-        r'Revenue grew from $1,000M to $1,816M over 3 years. What is the CAGR?',
-    answer: '22.0',
+    text: r'Revenue grew from $1,000M to $1,816M in 3 years. What is the CAGR?',
+    answer: '22',
     unit: '%',
   ),
   'growth_cagr.implied_start': (
-    text:
-        r'After two years of 50% annual growth, revenue is $427.5M. What was it two years ago?',
+    text: r'Revenue grew by 50% per year to $427.5M. What was it 2 years ago?',
     answer: '190',
     unit: r'$M',
   ),
@@ -136,7 +136,7 @@ const snapshots = <String, ({String text, String answer, String? unit})>{
   // ── Margins & Breakeven ──
   // L1
   'margins_breakeven.profit_from_margin': (
-    text: r'Revenue is $760M at a 50% profit margin. What is the profit?',
+    text: r'Revenue is $760M and the profit margin is 50%. What is the profit?',
     answer: '380',
     unit: r'$M',
   ),
@@ -154,7 +154,7 @@ const snapshots = <String, ({String text, String answer, String? unit})>{
   ),
   'margins_breakeven.breakeven_units_easy': (
     text:
-        r'Fixed costs are $50K and each unit contributes $20. How many units to break even?',
+        r'Fixed costs are $50K and each unit contributes $20. How many units are needed to break even?',
     answer: '2,500',
     unit: 'units',
   ),
@@ -166,33 +166,34 @@ const snapshots = <String, ({String text, String answer, String? unit})>{
   ),
   'margins_breakeven.breakeven_units': (
     text:
-        r'Price $47, variable cost $35, fixed costs $432K. How many units to break even?',
+        r'Price is $47 and variable cost is $35 per unit. Fixed costs are $432K. How many units are needed to break even?',
     answer: '36,000',
     unit: 'units',
   ),
   // L4
   'margins_breakeven.price_for_margin': (
-    text: r'A product costs $8 to make. What price gives a 80% gross margin?',
+    text:
+        r'A product costs $8 to make. What price gives a gross margin of 80%?',
     answer: '40',
-    unit: null,
+    unit: r'$',
   ),
   'margins_breakeven.breakeven_revenue': (
     text:
-        r'Fixed costs are $25M and the contribution margin is 40%. What revenue breaks even?',
+        r'Fixed costs are $25M and the contribution margin is 40%. What is the breakeven revenue?',
     answer: '62.5',
     unit: r'$M',
   ),
   // L5
   'margins_breakeven.margin_after_price_rise': (
     text:
-        r'Margin is 25%. If price rises 15% and costs stay flat, what is the new margin?',
+        r'The profit margin is 25%. The price rises 15% and costs stay the same. What is the new margin?',
     answer: '34.8',
     unit: '%',
   ),
-  'margins_breakeven.units_for_profit': (
+  'margins_breakeven.units_for_margin': (
     text:
-        r'Price $35, variable cost $25, fixed costs $110K. How many units for a $100K profit?',
-    answer: '21,000',
+        r'Price is $80 and variable cost is $35 per unit. Fixed costs are $130K. How many units are needed for a profit margin of 25%?',
+    answer: '5,200',
     unit: 'units',
   ),
 };

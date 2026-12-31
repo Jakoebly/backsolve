@@ -20,24 +20,30 @@ abstract final class AppColors {
   /// White at 85 % opacity: "60 seconds · adaptive · L4" on the teal card.
   static const Color onPrimarySubtle = Color(0xD9FFFFFF);
 
-  /// Settings chip on a teal card (= white 20 % over primary).
-  static const Color onPrimaryChip = Color(0xFF33959B);
-
   /// Play circle on a teal card (= white 22 % over primary).
   static const Color onPrimaryCircle = Color(0xFF38989D);
+
+  /// The settings pill on Practice's teal quick start card: #2E9399 sampled
+  /// from `practice_list.png` (= white 18 % over [primary]).
+  static const Color onPrimaryPill = Color(0xFF2E9399);
+
+  /// The 1 dp outline of that pill: #75B8BB sampled (= white 34 % over
+  /// [onPrimaryPill]).
+  static const Color onPrimaryPillBorder = Color(0xFF75B8BB);
 
   /// Bottom-right square of the brand mark: white at 42 % (107/255) over
   /// [primary], exactly as measured in the opaque master (#6BB2B6).
   /// Feature 002, contracts/theme-tokens.md.
   static const Color mutedTeal = Color(0xFF6BB2B6);
 
-  /// Screen background; also the Level/time badge fill.
+  /// Screen background.
   static const Color background = Color(0xFFF7F8FA);
 
   /// Cards, nav bar, selected segment.
   static const Color surface = Color(0xFFFFFFFF);
 
-  /// Chip on a white card, custom-session icon circle, play circle on white.
+  /// The play circle and the settings pill on Practice's white quick start
+  /// card.
   static const Color surfaceMuted = Color(0xFFF2F4F7);
 
   /// Difficulty and Answers control track.
@@ -59,7 +65,7 @@ abstract final class AppColors {
   static const Color barMuted = Color(0xFFCFE0E6);
 
   /// Titles, stat values, speed dots, legend dot, selected segment text,
-  /// chip text on white.
+  /// footer summary on white.
   static const Color ink = Color(0xFF14171C);
 
   /// Section labels, tagline, subtitles, helper text, week labels.
@@ -68,7 +74,8 @@ abstract final class AppColors {
   /// Unselected segment labels.
   static const Color textSegment = Color(0xFF4F5561);
 
-  /// Inactive nav icon + label, chevrons, "days streak" labels.
+  /// Inactive nav icon + label, chevrons, "days streak" labels, "Edit" on
+  /// the white settings pill.
   static const Color navInactive = Color(0xFF5D636E);
 
   /// Active nav icon (the active label uses [ink]).
@@ -142,10 +149,10 @@ abstract final class AppOpacity {
 
 /// Spacing scale in dp (theme-tokens.md §2).
 abstract final class AppSpacing {
-  /// Value ↔ delta gap in tiles, badge inner gap.
+  /// Value ↔ delta gap in tiles.
   static const double xxs = 4;
 
-  /// Session-type card gap, badge row gap, chart bar gap.
+  /// Session-type card gap, chart bar gap, Practice tile gap.
   static const double xs = 8;
 
   /// Stacked card gap, grid gap, section label → content, helper top margin.
@@ -162,9 +169,6 @@ abstract final class AppSpacing {
 
   /// Bottom padding above the Start button / nav bar.
   static const double xxl = 32;
-
-  /// Horizontal padding inside a settings chip.
-  static const double chipHorizontal = 10;
 }
 
 /// Element sizes in dp (theme-tokens.md §3).
@@ -181,15 +185,15 @@ abstract final class AppSizes {
   /// Home quick start play circle.
   static const double playCircleLg = 48;
 
-  /// Practice quick start play circle.
-  static const double playCircleSm = 36;
+  /// Practice quick start play circle (70 px → 41.8 dp in
+  /// `practice_list.png`).
+  static const double playCircleSm = 42;
 
   /// Play glyph inside [playCircleLg] (triangle ≈ 20 px tall in home.png).
   static const double playIconLg = 28;
 
-  /// Play glyph inside [playCircleSm] (triangle ≈ 15 px tall in practice.png).
-  static const double playIconSm = 20;
-  static const double customIconCircle = 32;
+  /// Play glyph inside [playCircleSm] (triangle 9.6 × 11.9 dp).
+  static const double playIconSm = 22;
   static const double backButton = 32;
   static const double radio = 18;
   static const double radioRing = 2;
@@ -199,8 +203,6 @@ abstract final class AppSizes {
   static const double navBarHeight = 58;
   static const double navPillWidth = 106;
   static const double navPillHeight = 48;
-  static const double chipHeight = 24;
-  static const double badgeHeight = 20;
   static const double chartBarWidth = 30;
 
   /// First grid line → bar base.
@@ -212,32 +214,18 @@ abstract final class AppSizes {
   static const double speedDotRing = 2;
   static const double legendSwatch = 8;
 
-  /// Level/time badge glyphs.
+  /// Category picker glyphs.
   static const double iconXs = 12;
 
-  /// Settings chip tune glyph.
+  /// The tune glyph in a Practice settings pill (glyph 10.7 dp → a 14 dp
+  /// icon box).
   static const double iconChip = 14;
 
-  /// Bolt / shuffle / target / checklist glyphs.
+  /// Bolt overline glyph, the settings pill's chevron, back arrow.
   static const double iconSm = 16;
   static const double iconNav = 22;
   static const double cardBorderWidth = 1;
   static const double selectedCardBorderWidth = 2;
-
-  /// The Custom session row's dashed outline (practice.png: 3 px dashes
-  /// with 2 px gaps).
-  static const double dashLength = 3;
-  static const double dashGap = 2;
-
-  /// The height of the Practice category cards. practice.png measures 80 px
-  /// (border to border) → 67 dp; raised a little on request. A minimum: a
-  /// card grows when its text needs more room (large fonts).
-  static const double categoryCardHeight = 74;
-
-  /// The height of the Practice "Custom session" row. Its content (the
-  /// `customIconCircle` plus padding) measures 49 dp; raised with the cards
-  /// so the section keeps its rhythm. Also a minimum.
-  static const double customSessionRowHeight = 56;
 
   /// home.png bar base → W-label row ≈ 35 px.
   static const double chartLabelReserve = 28;
@@ -310,21 +298,54 @@ abstract final class AppSizes {
   /// "Keep practicing" and "End session" (59 px → 49.2 dp in
   /// `question_end_session.png`).
   static const double sheetButtonHeight = 48;
+
+  // Practice, measured at 1.675 px/dp in
+  // docs/mockups_screens/practice_list.png (603 × 1328 px inner screen),
+  // then spaced out vertically on request (2026-12-19): the mockup's
+  // heights looked crunched on screen. With the six categories left after
+  // Fractions to % and Estimation were removed, Practice fits a Galaxy S23
+  // (360 × 780) without scrolling.
+
+  /// The minimum height of the row holding a Practice quick start card's
+  /// overline, title and play circle (mockup 46). Inside the card's `sm`
+  /// padding the card is 12 + 50 + 12 + 34 + 12 = 120 dp (mockup 113).
+  static const double quickStartHeaderHeight = 50;
+
+  /// The minimum height of the settings pill on a Practice quick start
+  /// card (mockup 31); kept while the summary is still empty.
+  static const double quickStartPillHeight = 34;
+
+  /// The gap between Practice's cards, and between the categories card and
+  /// the bottom bar (mockup 9).
+  static const double practiceCardGap = 12;
+
+  /// The CATEGORIES label → the first row of Practice's categories card
+  /// (mockup 5.7).
+  static const double categoryLabelGap = 8;
+
+  /// The minimum height of a row in Practice's categories card (mockup
+  /// pitch 34.4): the most that keeps Practice on one Galaxy S23 screen.
+  /// The rows grow from here to fill the screen.
+  static const double categoryRowHeight = 37;
+
+  /// The teal chevron of those rows (glyph 5.4 × 9 dp → an 18 dp icon box).
+  static const double iconChevron = 18;
 }
 
 /// Corner radii in dp (theme-tokens.md §4) plus ready-made [BorderRadius]es.
 abstract final class AppRadius {
-  /// Chart card, quick start cards, Weak Spots card, nav bar, nav pill.
+  /// Chart card, the quick start cards, Practice's categories card, nav
+  /// bar, nav pill.
   static const double lg = 18;
 
-  /// Stat tiles, sessions block, category cards, custom session row,
-  /// session-type cards, Start button, app icon.
+  /// Stat tiles, sessions block, session-type cards, Start button, app
+  /// icon.
   static const double md = 14;
 
-  /// Chips, segment thumb, back button.
+  /// Answer pills, segment thumb, back button.
   static const double sm = 8;
 
-  /// Level/time badges, accuracy bar tops, legend square.
+  /// Accuracy bar tops, legend square.
   static const double xs = 4;
 
   /// Difficulty and Answers tracks.
@@ -333,7 +354,7 @@ abstract final class AppRadius {
   /// Keypad keys (12–13 px → 10 dp in `question_fixed.png`).
   static const double key = 10;
 
-  /// Play circles, radio, speed dot.
+  /// Play circles, settings pills, radio, speed dot.
   static const double full = 999;
 
   static const BorderRadius lgAll = BorderRadius.all(Radius.circular(lg));
@@ -377,7 +398,8 @@ abstract final class AppTextStyles {
     color: AppColors.ink,
   );
 
-  /// Quick start card titles (recolour with [AppColors.onPrimary] on teal).
+  /// Quick start card titles on Home and Practice (recolour with
+  /// [AppColors.onPrimary] on teal).
   static const TextStyle cardTitle = TextStyle(
     fontSize: 18,
     fontWeight: FontWeight.w600,
@@ -393,7 +415,7 @@ abstract final class AppTextStyles {
     color: AppColors.ink,
   );
 
-  /// Category card names.
+  /// Category names in the custom session picker.
   static const TextStyle categoryName = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w600,
@@ -401,17 +423,19 @@ abstract final class AppTextStyles {
     color: AppColors.ink,
   );
 
-  /// Session-type card titles.
-  static const TextStyle optionTitle = TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.w600,
+  /// The rows of Practice's categories card: the category names, and
+  /// Multiple categories recoloured with [AppColors.primary]. Cap height
+  /// 9.5 dp in `practice_list.png`; Medium, lighter than the card titles.
+  static const TextStyle categoryRow = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
     height: 1.0,
     color: AppColors.ink,
   );
 
-  /// "Custom session" row title.
-  static const TextStyle optionTitleCompact = TextStyle(
-    fontSize: 15,
+  /// Session-type card titles.
+  static const TextStyle optionTitle = TextStyle(
+    fontSize: 16,
     fontWeight: FontWeight.w600,
     height: 1.0,
     color: AppColors.ink,
@@ -466,18 +490,13 @@ abstract final class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
-  /// Settings chips (recolour with [AppColors.onPrimary] on teal).
-  static const TextStyle chip = TextStyle(
+  /// The settings summary and "Edit" in a Practice quick start settings
+  /// pill (recolour with [AppColors.onPrimary] on teal, "Edit" with
+  /// [AppColors.navInactive] on white). Cap height 7.8 dp in
+  /// `practice_list.png`; Medium, like the category rows.
+  static const TextStyle quickStartPill = TextStyle(
     fontSize: 12,
-    fontWeight: FontWeight.w600,
-    height: 1.0,
-    color: AppColors.ink,
-  );
-
-  /// Category badges.
-  static const TextStyle badge = TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     height: 1.0,
     color: AppColors.ink,
   );
@@ -576,11 +595,11 @@ abstract final class AppTextStyles {
   );
 
   /// The question. The mockups measure 26 (line pitch 41.5 px → 34.6 dp
-  /// ≈ 26 × 1.33 in `question_fixed.png`) in SemiBold; on trial since
-  /// 2026-12-01 (user request) one step smaller and one step thinner:
-  /// 24 in Medium. Revert to 26 / w600 if it does not stay.
+  /// ≈ 26 × 1.33 in `question_fixed.png`) in SemiBold; the user chose
+  /// Medium (2026-12-01) and one size for every question (2026-12-30): 22, so
+  /// that the longest fits a Galaxy S23 without scrolling (24 does not).
   static const TextStyle questionText = TextStyle(
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: FontWeight.w500,
     height: 1.3,
     color: AppColors.ink,

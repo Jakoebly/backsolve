@@ -10,11 +10,11 @@ import '../templates/growth_cagr/l4_cagr_exact.dart';
 import '../templates/growth_cagr/l5_cagr_three_years.dart';
 import '../templates/growth_cagr/l5_implied_start.dart';
 
-/// Growth & CAGR (FR-017 position 5).
+/// Growth & CAGR (position 4).
 const growthCagrCategory = CategoryDefinition(
   id: 'growth_cagr',
   name: 'Growth & CAGR',
-  displayOrder: 4,
+  displayOrder: 3,
   // One entry per template file in src/templates/growth_cagr/, in the row
   // order of docs/question_templates.md (Constitution III).
   templates: [
